@@ -1,0 +1,42 @@
+# Local toolchains, binaries and third-party reference clones (not part of this repo)
+/tools/
+/references/
+
+# Gradle / Minecraft dev runtime (once the mod project is created)
+.gradle/
+build/
+out/
+run/
+runs/
+logs/
+*.log
+
+# Node / JS tooling
+node_modules/
+npm-debug.log*
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.eclipse/
+.classpath
+.project
+.settings/
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Secrets and local environment
+.env
+.env.*
+*.pem
+*.p12
+*.jks
+secrets/
+
+# Local OpenCode cache/state
+.opencode/cache/
+.opencode/state/
