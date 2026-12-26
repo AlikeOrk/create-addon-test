@@ -64,7 +64,8 @@ $requiredFiles = @(
     'opencode.json',
     'AGENTS.md',
     'README.md',
-    '.gitignore',
+    '.gitattributes',
+    '.gitmodules',
     'docs\PLAN.md',
     'docs\MCP.md',
     'docs\SOURCES.md',
@@ -176,10 +177,10 @@ if (Test-Path $localJdk) {
     if ($jdkLine -match '"(21\.)') {
         Write-Ok "local JDK 21: $jdkLine"
     } else {
-        Write-Fail "tools\jdk-21 does not report Java 21: $jdkLine"
+        Write-Fail "tools\jdk-21 does not report Java 21: $jdkLine (Git LFS pointer? run: git lfs pull)"
     }
 } else {
-    Write-Warn "local JDK 21 not found at tools\jdk-21 (ignored by git; restore for builds)"
+    Write-Warn "JDK 21 not found at tools\jdk-21 (run: git lfs pull)"
 }
 
 if (Test-CommandExists 'java') {
@@ -198,7 +199,14 @@ if ($env:JAVA_HOME) {
 }
 
 # ---------------------------------------------------------------------------
-Write-Section "Local components (ignored by git)"
+Write-Section "Tools and Create reference (tracked)"
+
+$gitLfsOut = & git lfs version 2>$null
+if ($LASTEXITCODE -eq 0 -and $gitLfsOut) {
+    Write-Ok "git lfs: $($gitLfsOut | Select-Object -First 1)"
+} else {
+    Write-Warn "git lfs is not available (needed to fetch tools\jdk-21 from LFS)"
+}
 
 $createProps = Join-Path $root 'references\Create\gradle.properties'
 if (Test-Path $createProps) {
@@ -211,7 +219,7 @@ if (Test-Path $createProps) {
         Write-Ok "references\Create\AGENTS.md: read-only reference clone (do not modify or send PRs upstream)"
     }
 } else {
-    Write-Warn "references\Create not found (clone mc1.21.1/dev as read-only reference)"
+    Write-Warn "references\Create not found (run: git submodule update --init --depth 1)"
 }
 
 $ghMcpExe = Join-Path $root 'tools\github-mcp-server\github-mcp-server.exe'

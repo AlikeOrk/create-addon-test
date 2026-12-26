@@ -23,7 +23,7 @@
 | Create | **6.0.10** (`6.0.10+mc1.21.1` на Modrinth) | 6.0.8 |
 | Java | **21** | 17 |
 
-Локальный клон Create (`references/Create`) — ветка `mc1.21.1/dev` с версией `6.0.11`;
+Справочник Create (`references/Create`, git-сабмодуль) — ветка `mc1.21.1/dev` с версией `6.0.11`;
 это справочник по API, а целевой релиз для аддона — **6.0.10**. Подробности в `docs/SOURCES.md`.
 
 ## Что лежит в папке
@@ -39,9 +39,9 @@
 | `docs/SOURCES.md` | Источники, версии и результаты проверки API Create |
 | `docs/MCP.md` | Описание MCP-серверов и их диагностика |
 | `AGENTS.md` | Инструкции для ИИ-агента (на русском) |
-| `references/Create/` | Локальный клон Create `mc1.21.1/dev` **только для чтения** (не в git) |
-| `tools/jdk-21/` | Портативный Temurin JDK 21.0.13.1+2 (не в git) |
-| `tools/github-mcp-server/` | Локальный GitHub MCP Server v2.4.2 (не в git) |
+| `references/Create/` | Сабмодуль: публичный репозиторий Create, ветка `mc1.21.1/dev`, **только для чтения** |
+| `tools/jdk-21/` | Портативный Temurin JDK 21.0.13.1+2 (хранится в Git LFS) |
+| `tools/github-mcp-server/` | GitHub MCP Server v2.4.2, Windows x86_64, MIT (обычные файлы в репозитории) |
 
 ## Быстрые команды
 
@@ -77,14 +77,30 @@ JDK 21 (`JAVA_HOME` выше или `org.gradle.java.home` в `gradle.properties
 
 Подробнее — в [`docs/MCP.md`](docs/MCP.md).
 
-## Локальные компоненты (не коммитятся)
+## Инструменты в репозитории и клонирование
 
-`tools/`, `references/` и всё сборочное/секретное исключены через `.gitignore`.
-При переносе набора на другую машину их нужно восстановить:
+`.gitignore` намеренно удалён: в репозитории лежит всё, что нужно для работы.
 
-- **JDK 21** — Temurin 21.0.13.1+2 (архив проверялся по SHA-256 из Adoptium API), положить в `tools/jdk-21`.
-- **Create** — `git clone --depth 1 --branch mc1.21.1/dev https://github.com/Creators-of-Create/Create.git references/Create`.
-- **GitHub MCP Server** — релиз `v2.4.2`, `github-mcp-server_Windows_x86_64.zip`, распаковать в `tools/github-mcp-server`.
+- **GitHub MCP Server** (`tools/github-mcp-server/`) — обычные файлы в git (MIT); работает сразу после клонирования.
+- **JDK 21** (`tools/jdk-21/`) — Temurin 21.0.13.1+2, хранится в **Git LFS**: JDK занимает ~328 МБ,
+  а файл `lib/modules` (134,6 МБ) превышает жёсткий лимит GitHub в 100 МБ на файл.
+  После клонирования нужен установленный Git LFS: `git lfs install`, затем `git lfs pull`.
+- **Create** (`references/Create/`) — **git-сабмодуль** на публичный апстрим
+  `https://github.com/Creators-of-Create/Create.git` (ветка `mc1.21.1/dev`, коммит зафиксирован).
+  Так репозиторий не перепубликует чужие ассеты Create (All Rights Reserved), а все могут открыть
+  исходники по ссылке сабмодуля. Инициализация: `git submodule update --init --depth 1`.
+
+Клонирование целиком:
+
+```powershell
+git lfs install
+git clone --recurse-submodules https://github.com/AlikeOrk/create-addon-test.git
+cd create-addon-test
+git lfs pull
+```
+
+Если JDK 21 не нужен, можно клонировать без LFS (`GIT_LFS_SKIP_SMUDGE=1 git clone ...`).
+Токены и секреты в репозиторий не добавляются, несмотря на отсутствие `.gitignore`.
 
 ## Скиллы и лицензии
 

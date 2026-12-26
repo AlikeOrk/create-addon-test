@@ -9,7 +9,7 @@
 | Minecraft | 1.21.1 | `gradle.properties` Create и `neoforge.mods.toml` |
 | NeoForge | `21.1.219+` | `META-INF/neoforge.mods.toml` в `create-1.21.1-6.0.10.jar` |
 | Create (релиз) | **6.0.10+mc1.21.1** (Modrinth, опубликован 21.04.2026) | Modrinth API |
-| Create (dev-ветка) | 6.0.11 (ветка `mc1.21.1/dev`, коммит от 18.12.2026) | локальный клон `references/Create` |
+| Create (dev-ветка) | 6.0.11 (ветка `mc1.21.1/dev`, коммит от 18.12.2026) | сабмодуль `references/Create` |
 | Java | 21 (Temurin 21.0.13.1+2 лежит в `tools/jdk-21`) | Adoptium API |
 | Flywheel | `[1.0.0,2.0)` (в dev-ветке 1.0.7) | `neoforge.mods.toml` / `gradle.properties` |
 | Ponder | `[1.0.82,)` (в dev-ветке 1.0.92) | `neoforge.mods.toml` / `gradle.properties` |

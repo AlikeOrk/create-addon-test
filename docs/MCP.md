@@ -6,7 +6,7 @@
 
 ## 1. `github` — локальный GitHub MCP Server (read-only по умолчанию)
 
-- Бинарник: `tools/github-mcp-server/github-mcp-server.exe` (v2.4.2, Windows x86_64, в `.gitignore`).
+- Бинарник: `tools/github-mcp-server/github-mcp-server.exe` (v2.4.2, Windows x86_64, лежит в репозитории, MIT).
 - Запуск: `node scripts/github-mcp.mjs` (обёртка).
 - Авторизация: обёртка во время запуска вызывает `git credential fill` для `https://github.com` и передаёт токен серверу через переменную окружения `GITHUB_PERSONAL_ACCESS_TOKEN`. Токен **не хранится** в репозитории и не пишется в логи. Он уже сохранён в Git Credential Manager (Windows Credential Manager).
 - Инструменты: `context,repos,issues,pull_requests,actions`.
