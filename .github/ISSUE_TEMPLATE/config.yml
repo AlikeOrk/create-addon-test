@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: План разработки
+    url: https://github.com/AlikeOrk/create-addon-test/blob/main/docs/PLAN.md
+    about: Этапы, архитектура и Definition of Done
+  - name: Как работать с Git
+    url: https://github.com/AlikeOrk/create-addon-test/blob/main/CONTRIBUTING.md
+    about: Ветки, PR, ревью, Git LFS и сабмодуль

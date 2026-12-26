@@ -37,8 +37,10 @@
 
 ## Git и артефакты
 
+- `main` защищена: работай в отдельной ветке (`feat/...`, `fix/...`, `docs/...` и т.п.) и открывай PR; напрямую в `main` не пушь. Регламент команды — `CONTRIBUTING.md`.
 - `tools/` и `references/Create` отслеживаются: `tools/jdk-21` — через Git LFS, `tools/github-mcp-server` — обычными файлами, `references/Create` — как сабмодуль. Не удаляй их из индекса и не ломай LFS-правила в `.gitattributes`.
-- Из-за отсутствия `.gitignore` сборочные артефакты (`.gradle/`, `build/`, `run/`, `logs/`, `node_modules/`) и временные файлы не попадают в коммит автоматически — проверяй `git status` вручную.
+- Из-за отсутствия `.gitignore` сборочные артефакты (`.gradle/`, `build/`, `run/`, `logs/`, `node_modules/`) и временные файлы не попадают в коммит автоматически — проверяй `git status` вручную и добавляй файлы точечно (`git add <пути>`), а не `git add -A`.
+- `references/Create` — только чтение; не обновляй пин сабмодуля в обычных задачах. Если `git status` показывает `modified: references/Create (new commits)`, верни пин: `git submodule update --init --recursive`.
 - После старта мода: JSON-ассеты и рецепты генерируются датагеном; не правь сгенерированные файлы руками.
 - Пины версий Create/NeoForge фиксируются в `gradle.properties`; обновление — отдельный коммит с прогоном сборки и тестов.
 

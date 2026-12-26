@@ -1,0 +1,56 @@
+name: Идея или фича
+description: Новая механика, контент или улучшение для аддона
+title: "[Feature] "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Опишите задачу так, чтобы её можно было взять в работу без дополнительных вопросов.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Что и зачем
+      description: Какую проблему игрока или пробел в геймплее решает идея?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Предлагаемое решение
+      description: Как это должно работать в игре? Можно набросок механики, рецептов, блоков.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Критерии готовности
+      description: По каким пунктам поймём, что задача выполнена?
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Границы и зависимости
+      description: Что явно не входит в задачу? Нужны ли другие модули, API Create, JEI и т.п.?
+    validations:
+      required: false
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Этап
+      options:
+        - Этап 0 — концепция
+        - Этап 1 — каркас
+        - Этап 2 — первый срез
+        - Этап 3 — основная система
+        - Этап 4 — прогрессия и интеграции
+        - Этап 5 — полировка и стабильность
+        - Этап 6 — релиз
+        - Вне этапов / не знаю
+    validations:
+      required: false

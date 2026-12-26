@@ -1,0 +1,44 @@
+name: Баг
+description: Что-то работает не так, как ожидалось
+title: "[Bug] "
+labels:
+  - bug
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Что произошло
+      description: Кратко опишите проблему.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как воспроизвести
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Ожидаемое и фактическое поведение
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Версии
+      description: Minecraft, NeoForge, Create и версия аддона (коммит).
+      placeholder: "MC 1.21.1 / NeoForge 21.1.219 / Create 6.0.10 / коммит abc1234"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи, краш-репорт, скриншоты
+      description: Прикрепите файлы или вставьте важные строки. Не вставляйте токены и личные данные.
+    validations:
+      required: false
