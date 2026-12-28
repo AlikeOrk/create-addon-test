@@ -2,3 +2,7 @@
 	path = references/Create
 	url = https://github.com/Creators-of-Create/Create.git
 	branch = mc1.21.1/dev
+[submodule "references/Curios"]
+	path = references/Curios
+	url = https://github.com/TheIllusiveC4/Curios.git
+	branch = 1.21.1
