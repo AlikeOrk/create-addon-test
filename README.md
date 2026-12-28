@@ -1,28 +1,36 @@
-# create-addon-test — стартовый набор для аддона к Create
+# create-addon-test — аддон ODM Gear (УПМ) для Create
 
-Рабочая папка-«стартер» для будущего крупного аддона к **Create** (Minecraft Java Edition).
-Каркас самого мода здесь намеренно ещё не создан: сначала собраны окружение, скиллы, MCP-серверы,
-исходники для справки и план. Проект появится на этапе 1 после выбора концепции.
+Аддон к **Create** (Minecraft 1.21.1, NeoForge 21.1.219+, Create 6.0.10, Curios 9.5.1, Java 21),
+который добавляет снаряжение УПМ из «Атаки титанов»: кожаные ремни, УПМ с коробами для лезвий,
+рукоятки, баллон с газом, ручной насос и лезвия с прочностью.
 
-> `create-addon-test` — временное тестовое имя. Позже можно переименовать и репозиторий
+**Статус:** этап 0 завершён (концепция зафиксирована в [`docs/CONCEPT.md`](docs/CONCEPT.md)),
+этап 1 завершён — каркас проекта на NeoForge ModDevGradle с Create и Curios собран и проверен.
+Следующий шаг — этап 2 (предметы, слоты Curios, рецепты, насос).
+
+> `create-addon-test` — временное имя репозитория. Позже можно переименовать и репозиторий
 > (GitHub сохранит редирект со старого адреса), и папку.
 
 ## С чего начать
 
-1. [`docs/PLAN.md`](docs/PLAN.md) — план разработки (этапы 0–6), архитектура, Definition of Done, риски.
-2. [`docs/SOURCES.md`](docs/SOURCES.md) — версии, ссылки и что именно проверено по исходникам Create.
-3. [`docs/MCP.md`](docs/MCP.md) — какие MCP-серверы подключены, как они устроены и как их чинить.
-4. [`CONTRIBUTING.md`](CONTRIBUTING.md) — как разрабатывать проект вместе через Git: доступ, прямой push в `main`, коммиты, конфликты, Git LFS и сабмодуль.
-5. [`AGENTS.md`](AGENTS.md) — правила для ИИ-агента в этой папке.
+1. [`docs/CONCEPT.md`](docs/CONCEPT.md) — идея, предметы, рецепты, управление, числа и критерии MVP.
+2. [`docs/PLAN.md`](docs/PLAN.md) — план разработки (этапы 0–6), архитектура, Definition of Done, риски.
+3. [`docs/SOURCES.md`](docs/SOURCES.md) — версии, ссылки и что именно проверено по исходникам Create и Curios.
+4. [`docs/MCP.md`](docs/MCP.md) — какие MCP-серверы подключены, как они устроены и как их чинить.
+5. [`CONTRIBUTING.md`](CONTRIBUTING.md) — как разрабатывать проект вместе через Git: доступ, прямой push в `main`, коммиты, конфликты, Git LFS и сабмодули.
+6. [`AGENTS.md`](AGENTS.md) — правила для ИИ-агента в этой папке.
 
 ## Целевая база
 
-| Компонент | Основной вариант | Запасной |
-|---|---|---|
-| Minecraft | **1.21.1** | 1.20.1 |
-| Загрузчик | **NeoForge 21.1.219+** | Forge |
-| Create | **6.0.10** (`6.0.10+mc1.21.1` на Modrinth) | 6.0.8 |
-| Java | **21** | 17 |
+| Компонент | Версия |
+|---|---|
+| Minecraft | **1.21.1** |
+| Загрузчик | **NeoForge 21.1.219+** |
+| Create | **6.0.10** (`6.0.10+mc1.21.1` на Modrinth) |
+| Curios API | **9.5.1+1.21.1** (обязательная зависимость) |
+| Java | **21** |
+
+Запасной вариант 1.20.1/Forge не поддерживается (см. `docs/CONCEPT.md` и `docs/PLAN.md`).
 
 Справочник Create (`references/Create`, git-сабмодуль) — ветка `mc1.21.1/dev` с версией `6.0.11`;
 это справочник по API, а целевой релиз для аддона — **6.0.10**. Подробности в `docs/SOURCES.md`.
@@ -31,6 +39,9 @@
 
 | Путь | Назначение |
 |---|---|
+| `docs/CONCEPT.md` | Концепция аддона ODM Gear: предметы, слоты, рецепты, управление, MVP |
+| `src/`, `build.gradle`, `settings.gradle`, `gradle.properties`, `gradle/`, `gradlew*` | Каркас аддона (NeoForge ModDevGradle, Create + Curios), датаген и запуски |
+| `LICENSE` | Лицензия кода аддона (MIT) |
 | `.agents/skills/create-addon/` | Проектный скилл по разработке аддонов к Create (API, рецепты, кинетика, Ponder, подводные камни) |
 | `.agents/skills/minecraft-*/` | 8 скиллов из [`Jahrome907/minecraft-agent-skills`](https://github.com/Jahrome907/minecraft-agent-skills) `v2.6.1` (MIT): modding, testing, datapack, resource-pack, world-generation, commands-scripting, ci-release, imagegen |
 | `opencode.json` | Конфигурация OpenCode: MCP-серверы `github`, `playwright`, `context7` (отключён) |
@@ -43,6 +54,7 @@
 | `CONTRIBUTING.md` | Регламент командной работы: доступ, прямой push в `main`, коммиты, конфликты, LFS и сабмодуль |
 | `.github/` | Шаблон PR, шаблоны Issue («Идея или фича», «Баг») и `CODEOWNERS` |
 | `references/Create/` | Сабмодуль: публичный репозиторий Create, ветка `mc1.21.1/dev`, **только для чтения** |
+| `references/Curios/` | Сабмодуль: исходники Curios API (ветка `1.21.1`, версия 9.5.1), **только для чтения** |
 | `tools/jdk-21/` | Портативный Temurin JDK 21.0.13.1+2 (хранится в Git LFS) |
 | `tools/github-mcp-server/` | GitHub MCP Server v2.4.2, Windows x86_64, MIT (обычные файлы в репозитории) |
 
@@ -62,10 +74,17 @@ opencode mcp list
 $env:JAVA_HOME = "$PWD\tools\jdk-21"
 $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 java -version
+
+# Сборка аддона и датаген (из корня репозитория, с JAVA_HOME на tools\jdk-21)
+.\gradlew.bat build
+.\gradlew.bat runData
+.\gradlew.bat runServer
+.\gradlew.bat runClient
 ```
 
 На этой машине в системе установлен JDK 25, поэтому для сборки мода на 1.21.1 нужен именно
-JDK 21 (`JAVA_HOME` выше или `org.gradle.java.home` в `gradle.properties` проекта).
+JDK 21 (`JAVA_HOME` выше; Gradle использует toolchain 21). `build/`, `.gradle/`, `run/`, `logs/` —
+рабочие каталоги, в git они не коммитятся (`.gitignore` в репозитории нет намеренно).
 
 ## MCP-серверы (кратко)
 
@@ -112,8 +131,9 @@ git lfs pull
 - Скилл `create-addon` — локальный, написан под этот проект.
 - Исходники Create: код — MIT, ассеты (`src/main/resources/assets/`) — All Rights Reserved.
   Код можно использовать с соблюдением MIT; ассеты Create копировать в аддон нельзя.
-- Лицензию самого аддона выбрать на этапе 0. В апстрим Create изменения не отправляются:
-  у Create действует политика «no LLM contributions», а `references/Create` используется только для чтения.
+- Лицензия аддона — MIT (`LICENSE`), зафиксирована на этапе 0. В апстрим Create изменения не
+  отправляются: у Create действует политика «no LLM contributions», а `references/Create`
+  используется только для чтения.
 
 ## Командная работа
 
@@ -128,5 +148,5 @@ git lfs pull
 
 ## Следующий шаг
 
-Описать идею аддона (что игрок делает, какой основной цикл, что входит в MVP). После этого
-выполняется этап 0 из `docs/PLAN.md`, и только затем создаётся каркас мода.
+Этап 2 из `docs/PLAN.md`: регистрация 9 предметов, data component газа, 5 слотов Curios,
+рецепты верстака и пресса, логика насоса, заглушки моделей, переводы и проверка в клиенте.

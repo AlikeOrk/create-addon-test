@@ -1,6 +1,6 @@
 # Источники, версии и ссылки
 
-Проверено 26 декабря 2026.
+Проверено 26 декабря 2026; дополнено 28 декабря 2026 (Curios, Accessories, зависимости 6.0.10).
 
 ## Базовая линия
 
@@ -17,8 +17,9 @@
 | Registrate | `MC1.21-1.3.0+67` | `gradle.properties` dev-ветки |
 | JEI (для интеграции) | `19.21.0.247` | `gradle.properties` dev-ветки |
 
-Запасной (legacy) вариант: Minecraft 1.20.1 + Forge + Create `6.0.8` (Forge/NeoForge) + Java 17.
-На Modrinth последний релиз для 1.21.1 — `6.0.10+mc1.21.1` (NeoForge); для 1.20.1 — `mc1.20.1-6.0.8` (Forge/NeoForge, 02.11.2025).
+Запасной (legacy) вариант: Minecraft 1.20.1 + Forge + Create `6.0.8` (Forge/NeoForge) + Java 17 —
+**не поддерживается** (см. `CONCEPT.md` и `PLAN.md`). На Modrinth последний релиз для 1.21.1 —
+`6.0.10+mc1.21.1` (NeoForge); для 1.20.1 — `mc1.20.1-6.0.8` (Forge/NeoForge, 02.11.2025).
 
 ## Сборка и зависимости Create (по `mc1.21.1/dev` и `create-1.21.1-6.0.10.jar`)
 
@@ -39,6 +40,31 @@
 - `opencode mcp list` в этой папке: `github connected`, `playwright connected`, `context7 disabled`.
 - Портативный JDK 21: Temurin `21.0.13.1+2`, SHA-256 архива сверен с Adoptium API
   (`bbebea1469996b276683c9299c227b294f85c847039c82633218186a4ad4fbf2`).
+- **Сеть и зеркала (28.12.2026):** `maven.neoforged.net` в этой сети отдаёт заголовки, но зависает
+  на теле файлов, а `maven.theillusivec4.top` периодически не отвечает. В `build.gradle` оставлены
+  официальные репозитории; для локальной проверки сборки использовано зеркало CreeperHost
+  (`https://maven.creeperhost.net/`, проксирует `releases` NeoForged и Curios, но не `mojang-meta`).
+  Метаданные `net.neoforged:minecraft-dependencies:1.21.1` сгенерированы официальным
+  `NeoForged/GradleMinecraftDependencies` (Gradle 8.7, `-PminecraftVersion=1.21.1
+  makeModuleMetadata`) и положены в локальный `~/.m2/repository`; на машинах с нормальным доступом
+  к `maven.neoforged.net` ничего этого не требуется.
+
+## Зависимости аддона (проверено 28.12.2026)
+
+| Компонент | Версия / требование | Откуда взято |
+|---|---|---|
+| Create (аддон-зависимость) | `com.simibubi.create:create-1.21.1:6.0.10-281:slim`, репозиторий `https://maven.createmod.net` | Maven-каталог CreateMaven; `slim` — jar без встроенных библиотек |
+| Библиотеки внутри Create 6.0.10 | Registrate `MC1.21-1.3.0+67`, Flywheel `1.0.6`, Ponder `1.0.82+mc1.21.1` | `META-INF/jarjar/metadata.json` в `create-1.21.1-6.0.10-281.jar` |
+| Репозиторий Registrate | `https://maven.ithundxr.dev/snapshots` | `references/Create/build.gradle`; версия `MC1.21-1.3.0+67` есть в `maven-metadata.xml` |
+| Curios API | `top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1`, репозиторий `https://maven.theillusivec4.top/` | POM/jar на Maven; Modrinth `curios` |
+| Curios 9.5.1: требования | Minecraft `[1.21, 1.22)`, NeoForge `[21.1.60,)` | `META-INF/neoforge.mods.toml` в `curios-neoforge-9.5.1+1.21.1.jar` |
+| Curios 9.6.1: требования | NeoForge `[21.1.265,)` — не подходит под базу 21.1.219 | `META-INF/neoforge.mods.toml` в `curios-neoforge-9.6.1+1.21.1.jar` |
+| Curios: лицензия | LGPL-3.0-or-later | Modrinth / `gradle.properties` ветки `1.21.1` |
+| Curios: исходники для справки | ветка `1.21.1`, коммит `6b122c8a7e2b514fd94197459ade11f19a0bfb09` (9.5.1) | `references/Curios` (read-only) |
+| Curios: слоты | `data/<namespace>/curios/slots/<slot>.json`, `data/<namespace>/curios/entities/<file>.json`, теги предметов `data/curios/tags/item/<slot>.json` | Исходники Curios 1.21.1 (`neoforge/src/test/resources/...`) |
+| CuriosDataProvider | `top.theillusivec4.curios.api.CuriosDataProvider` (артефакт `:api` или полный jar) | Исходники Curios 1.21.1 |
+| Accessories (альтернатива) | `1.1.0-beta.54+1.21.1` NeoForge, требует `owo-lib` (`ccKDOlHs`), лицензия MIT | Modrinth API; не выбран |
+| Create: пресс железного листа | `minecraft:iron_ingot` → `create:iron_sheet` (тип `create:pressing`) | `CreatePressingRecipeGen.java` в `references/Create` |
 
 ## Ссылки
 
@@ -50,6 +76,11 @@
 - NeoForge 1.21.1 docs: https://docs.neoforged.net/docs/1.21.1/
 - Parchment mappings: https://parchmentmc.org/
 - Adoptium Temurin 21: https://adoptium.net/temurin/releases/?version=21
+- Curios API (исходники 1.21.1): https://github.com/TheIllusiveC4/Curios/tree/1.21.1
+- Curios API (Modrinth): https://modrinth.com/mod/curios
+- Curios API (Maven): https://maven.theillusivec4.top/
+- Accessories (Modrinth): https://modrinth.com/mod/accessories
+- owo-lib (Modrinth): https://modrinth.com/mod/owo-lib
 - OpenCode docs: https://opencode.ai/docs/
 - MCP (Model Context Protocol): https://modelcontextprotocol.io/
 - GitHub MCP Server: https://github.com/github/github-mcp-server (используется v2.4.2)
