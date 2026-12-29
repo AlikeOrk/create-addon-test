@@ -20,7 +20,10 @@ public final class OdmConfig {
 	public static final ModConfigSpec.DoubleValue REEL_RETRACT_SPEED;
 	public static final ModConfigSpec.DoubleValue ROPE_STIFFNESS;
 	public static final ModConfigSpec.DoubleValue ROPE_MAX_PULL;
+	public static final ModConfigSpec.DoubleValue MIN_ROPE_LENGTH;
 
+	public static final ModConfigSpec.IntValue GAS_CAPACITY;
+	public static final ModConfigSpec.IntValue PUMP_PER_USE;
 	public static final ModConfigSpec.IntValue FORWARD_GAS_PER_TICK;
 	public static final ModConfigSpec.IntValue SIDE_GAS_PER_TICK;
 	public static final ModConfigSpec.IntValue REEL_GAS_PER_TICK;
@@ -30,6 +33,8 @@ public final class OdmConfig {
 
 	public static final ModConfigSpec.DoubleValue BLADE_DAMAGE;
 	public static final ModConfigSpec.DoubleValue BLADE_REACH;
+	public static final ModConfigSpec.DoubleValue BLADE_HIT_MARGIN;
+	public static final ModConfigSpec.DoubleValue BLADE_SEARCH_MARGIN;
 	public static final ModConfigSpec.IntValue BLADE_COOLDOWN_TICKS;
 
 	public static final ModConfigSpec.BooleanValue PVP_ENABLED;
@@ -72,9 +77,18 @@ public final class OdmConfig {
 		MAX_SPEED = builder
 			.comment("Maximum player speed in blocks per tick while using ODM gear.")
 			.defineInRange("maxSpeed", 2.5, 0.1, 10.0);
+		MIN_ROPE_LENGTH = builder
+			.comment("Shortest allowed rope length in blocks for both firing and reeling.")
+			.defineInRange("minRopeLength", 1.5, 0.5, 10.0);
 		builder.pop();
 
 		builder.push("gas");
+		GAS_CAPACITY = builder
+			.comment("Maximum amount of gas a canister can hold.")
+			.defineInRange("capacity", 1000, 100, 10000);
+		PUMP_PER_USE = builder
+			.comment("Gas added per completed hand pump use (clamped to capacity).")
+			.defineInRange("pumpPerUse", 250, 1, 10000);
 		FORWARD_GAS_PER_TICK = builder
 			.comment("Gas spent per tick while boosting forward.")
 			.defineInRange("forwardGasPerTick", 2, 0, 1000);
@@ -97,6 +111,12 @@ public final class OdmConfig {
 		BLADE_REACH = builder
 			.comment("How far in front of the player blades can hit, in blocks.")
 			.defineInRange("bladeReach", 3.0, 0.5, 8.0);
+		BLADE_HIT_MARGIN = builder
+			.comment("Extra hitbox margin in blocks added to blade targets.")
+			.defineInRange("hitMargin", 0.25, 0.0, 2.0);
+		BLADE_SEARCH_MARGIN = builder
+			.comment("Extra search radius in blocks around the blade reach when looking for targets.")
+			.defineInRange("searchMargin", 1.5, 0.0, 8.0);
 		BLADE_COOLDOWN_TICKS = builder
 			.comment("Per-target cooldown between blade hits, in ticks.")
 			.defineInRange("bladeCooldownTicks", 10, 0, 200);

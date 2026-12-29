@@ -17,7 +17,7 @@ public final class OdmDataComponents {
 		DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, OdmMod.ID);
 
 	public static final DataComponentType<Integer> GAS = register("gas",
-		builder -> builder.persistent(Codec.intRange(0, GasRules.CAPACITY))
+		builder -> builder.persistent(Codec.intRange(0, GasRules.MAX_CAPACITY))
 			.networkSynchronized(ByteBufCodecs.VAR_INT));
 
 	private OdmDataComponents() {

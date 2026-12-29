@@ -1,9 +1,5 @@
 package com.alikeork.odm.combat;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-
 import com.alikeork.odm.accessory.OdmEquipment;
 import com.alikeork.odm.infrastructure.OdmConfig;
 import com.alikeork.odm.movement.OdmMovementState;
@@ -21,15 +17,12 @@ import net.minecraft.world.phys.Vec3;
  * the player with a per-target cooldown and consumes blade durability for each successful hit.
  */
 public final class BladeCombatHandler {
-	private static final double HIT_MARGIN = 0.25;
-	private static final double SEARCH_MARGIN = 1.5;
-
 	private BladeCombatHandler() {
 	}
 
 	public static void tick(ServerPlayer player) {
 		OdmMovementState state = OdmMovementState.get(player);
-		if (!state.isBladesHeld() || !OdmEquipment.hasFullSet(player))
+		if (!state.isBladesHeld() || player.isSpectator() || !player.isAlive() || !OdmEquipment.hasFullSet(player))
 			return;
 		if (OdmEquipment.findFirstBlade(player).isEmpty())
 			return;
@@ -38,20 +31,17 @@ public final class BladeCombatHandler {
 		Vec3 look = player.getViewVector(1.0F);
 		Vec3 origin = player.position().add(0.0, player.getBbHeight() * 0.5, 0.0);
 		double reach = OdmConfig.BLADE_REACH.get();
-		Vec3 end = origin.add(look.scale(reach));
+		Vec3 end = origin.add(look.x * reach, look.y * reach, look.z * reach);
+		double hitMargin = OdmConfig.BLADE_HIT_MARGIN.get();
+		double searchMargin = OdmConfig.BLADE_SEARCH_MARGIN.get();
 
-		AABB search = player.getBoundingBox().inflate(reach + SEARCH_MARGIN);
-		List<LivingEntity> targets = new ArrayList<>(level.getEntitiesOfClass(LivingEntity.class, search,
-			entity -> canTarget(player, entity)));
-		targets.sort(Comparator.comparingDouble(target -> target.distanceToSqr(player)));
-
-		for (LivingEntity target : targets) {
-			if (!target.isAlive())
-				continue;
-			if (!state.isBladeReady(target.getId(), player.tickCount))
+		AABB search = new AABB(origin, end).inflate(Math.max(hitMargin, searchMargin));
+		for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, search,
+			entity -> canTarget(player, entity))) {
+			if (!target.isAlive() || !state.isBladeReady(target.getId(), player.tickCount))
 				continue;
 
-			AABB box = target.getBoundingBox().inflate(HIT_MARGIN);
+			AABB box = target.getBoundingBox().inflate(hitMargin);
 			boolean touching = box.contains(origin) || box.clip(origin, end).isPresent();
 			if (!touching)
 				continue;

@@ -1,6 +1,7 @@
 package com.alikeork.odm.infrastructure;
 
 import com.alikeork.odm.accessory.OdmEquipment;
+import com.alikeork.odm.item.GasRules;
 import com.alikeork.odm.movement.HookSide;
 import com.alikeork.odm.movement.OdmMovementState;
 import com.alikeork.odm.movement.network.OdmHudPayload;
@@ -25,7 +26,8 @@ public final class OdmStatusEvents {
 		OdmMovementState state = OdmMovementState.get(player);
 		boolean fullSet = OdmEquipment.hasFullSet(player);
 		boolean anyEquipment = OdmEquipment.hasAnyEquipment(player);
-		int gas = OdmEquipment.getStoredGas(player);
+		int capacity = OdmConfig.GAS_CAPACITY.get();
+		int gas = GasRules.clamp(OdmEquipment.getStoredGas(player), capacity);
 		int blades = OdmEquipment.countBlades(player);
 		boolean holdingBlades = fullSet && state.isBladesHeld();
 		int flags = OdmHudPayload.makeFlags(state.hasHook(HookSide.LEFT), state.hasHook(HookSide.RIGHT), fullSet,
@@ -37,6 +39,7 @@ public final class OdmStatusEvents {
 			return;
 
 		state.markHudSynced(flags, gas, blades);
-		PacketDistributor.sendToPlayer(player, new OdmHudPayload(flags, gas, blades));
+		PacketDistributor.sendToPlayer(player,
+			new OdmHudPayload(flags, gas, blades, capacity, OdmConfig.PUMP_PER_USE.get()));
 	}
 }

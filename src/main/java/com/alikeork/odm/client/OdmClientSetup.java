@@ -4,7 +4,6 @@ import org.lwjgl.glfw.GLFW;
 
 import com.alikeork.odm.OdmLang;
 import com.alikeork.odm.accessory.OdmEquipment;
-import com.alikeork.odm.item.GasRules;
 import com.alikeork.odm.item.HandPumpItem;
 import com.alikeork.odm.movement.MovementRules;
 import com.alikeork.odm.movement.OdmClientBridge;
@@ -177,7 +176,7 @@ public final class OdmClientSetup {
 		Component right = Component.translatable(
 			OdmClientState.rightHooked() ? OdmLang.HUD_HOOK_ON : OdmLang.HUD_HOOK_OFF);
 		player.displayClientMessage(Component.translatable(OdmLang.HUD_STATUS, setStatus,
-			OdmClientState.gas(), GasRules.CAPACITY, OdmClientState.blades(), left, right), true);
+			OdmClientState.gas(), OdmClientState.capacity(), OdmClientState.blades(), left, right), true);
 	}
 
 	private static boolean isFullSetClient(Player player) {

@@ -9,10 +9,11 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Server to client HUD snapshot: hook flags, set state, gas and blade count.
+ * Server to client HUD snapshot: hook flags, set state, gas, blade count and config display values.
  * Contains no client-only classes so the server can build it safely.
  */
-public record OdmHudPayload(int flags, int gas, int blades) implements CustomPacketPayload {
+public record OdmHudPayload(int flags, int gas, int blades, int capacity, int pumpPerUse)
+	implements CustomPacketPayload {
 	public static final int FLAG_LEFT_HOOKED = 1;
 	public static final int FLAG_RIGHT_HOOKED = 2;
 	public static final int FLAG_FULL_SET = 4;
@@ -26,6 +27,8 @@ public record OdmHudPayload(int flags, int gas, int blades) implements CustomPac
 		StreamCodec.composite(ByteBufCodecs.VAR_INT, OdmHudPayload::flags,
 			ByteBufCodecs.VAR_INT, OdmHudPayload::gas,
 			ByteBufCodecs.VAR_INT, OdmHudPayload::blades,
+			ByteBufCodecs.VAR_INT, OdmHudPayload::capacity,
+			ByteBufCodecs.VAR_INT, OdmHudPayload::pumpPerUse,
 			OdmHudPayload::new);
 
 	@Override

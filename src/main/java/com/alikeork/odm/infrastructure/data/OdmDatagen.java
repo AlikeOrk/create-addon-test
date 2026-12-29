@@ -23,7 +23,7 @@ public final class OdmDatagen {
 		OdmMod.REGISTRATE.addDataGenerator(ProviderType.LANG, provider -> {
 			provider.add(OdmLang.TOOLTIP_GAS, "Gas: %s / %s");
 			provider.add(OdmLang.TOOLTIP_HAND_PUMP,
-				"Hold right-click to refill a canister (+250 gas)");
+				"Hold right-click to refill a canister (+%s gas)");
 			provider.add(OdmLang.TOOLTIP_BLADE, "Heavy ODM blade: %s damage, %s uses");
 			provider.add(OdmLang.HUD_STATUS, "ODM: %s | Gas: %s/%s | Blades: %s | Hooks: L %s, R %s");
 			provider.add(OdmLang.HUD_SET_READY, "set ready");

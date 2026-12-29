@@ -28,5 +28,5 @@
   "key.odm.release_all": "Release all hooks",
   "tooltip.odm.blade": "Heavy ODM blade: %s damage, %s uses",
   "tooltip.odm.gas": "Gas: %s / %s",
-  "tooltip.odm.hand_pump": "Hold right-click to refill a canister (+250 gas)"
+  "tooltip.odm.hand_pump": "Hold right-click to refill a canister (+%s gas)"
 }

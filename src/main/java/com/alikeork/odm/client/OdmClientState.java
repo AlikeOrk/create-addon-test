@@ -1,5 +1,7 @@
 package com.alikeork.odm.client;
 
+import com.alikeork.odm.item.GasRules;
+import com.alikeork.odm.movement.OdmClientBridge;
 import com.alikeork.odm.movement.network.OdmHudPayload;
 
 /**
@@ -14,6 +16,7 @@ public final class OdmClientState {
 	private static boolean anyEquipment;
 	private static int gas;
 	private static int blades;
+	private static int capacity = GasRules.DEFAULT_CAPACITY;
 
 	private OdmClientState() {
 	}
@@ -27,6 +30,8 @@ public final class OdmClientState {
 		anyEquipment = payload.anyEquipment();
 		gas = payload.gas();
 		blades = payload.blades();
+		capacity = Math.max(1, Math.min(GasRules.MAX_CAPACITY, payload.capacity()));
+		OdmClientBridge.setDisplayStats(capacity, payload.pumpPerUse());
 	}
 
 	public static void reset() {
@@ -38,6 +43,8 @@ public final class OdmClientState {
 		anyEquipment = false;
 		gas = 0;
 		blades = 0;
+		capacity = GasRules.DEFAULT_CAPACITY;
+		OdmClientBridge.resetDisplayStats();
 	}
 
 	public static boolean hasData() {
@@ -70,5 +77,9 @@ public final class OdmClientState {
 
 	public static int blades() {
 		return blades;
+	}
+
+	public static int capacity() {
+		return capacity;
 	}
 }

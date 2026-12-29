@@ -34,7 +34,7 @@ public final class OdmRuLangProvider extends LanguageProvider {
 		add(OdmLang.curioSlotKey(OdmSlots.GAS), "Баллон с газом");
 
 		add(OdmLang.TOOLTIP_GAS, "Газ: %s / %s");
-		add(OdmLang.TOOLTIP_HAND_PUMP, "Удерживайте ПКМ, чтобы заправить баллон (+250 газа)");
+		add(OdmLang.TOOLTIP_HAND_PUMP, "Удерживайте ПКМ, чтобы заправить баллон (+%s газа)");
 		add(OdmLang.TOOLTIP_BLADE, "Тяжёлое лезвие УПМ: %s урона, %s использований");
 		add(OdmLang.HUD_STATUS, "УПМ: %s | Газ: %s/%s | Лезвия: %s | Крюки: Л %s, П %s");
 		add(OdmLang.HUD_SET_READY, "комплект");

@@ -4,6 +4,8 @@ import java.util.List;
 
 import com.alikeork.odm.OdmLang;
 import com.alikeork.odm.accessory.OdmEquipment;
+import com.alikeork.odm.infrastructure.OdmConfig;
+import com.alikeork.odm.movement.OdmClientBridge;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -49,11 +51,16 @@ public class HandPumpItem extends Item {
 
 		InteractionHand hand = entity.getUsedItemHand();
 		ItemStack canister = findTarget(player, hand);
-		if (canister.isEmpty() || !GasRules.canPump(GasCanisterItem.getGas(canister)))
+		if (canister.isEmpty())
 			return stack;
 
 		if (!level.isClientSide) {
-			GasCanisterItem.setGas(canister, GasRules.pump(GasCanisterItem.getGas(canister)));
+			int capacity = OdmConfig.GAS_CAPACITY.get();
+			int gas = GasCanisterItem.getGas(canister);
+			if (!GasRules.canPump(gas, capacity))
+				return stack;
+
+			GasCanisterItem.setGas(canister, GasRules.pump(gas, capacity, OdmConfig.PUMP_PER_USE.get()), capacity);
 			stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
 		}
 		return stack;
@@ -61,7 +68,10 @@ public class HandPumpItem extends Item {
 
 	public static boolean canPump(Player player, InteractionHand hand) {
 		ItemStack target = findTarget(player, hand);
-		return !target.isEmpty() && GasRules.canPump(GasCanisterItem.getGas(target));
+		if (target.isEmpty())
+			return false;
+		int capacity = player.level().isClientSide ? OdmClientBridge.gasCapacity() : OdmConfig.GAS_CAPACITY.get();
+		return GasRules.canPump(GasCanisterItem.getGas(target), capacity);
 	}
 
 	/**
@@ -82,7 +92,7 @@ public class HandPumpItem extends Item {
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents,
 		TooltipFlag tooltipFlag) {
 		super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
-		tooltipComponents.add(Component.translatable(OdmLang.TOOLTIP_HAND_PUMP)
+		tooltipComponents.add(Component.translatable(OdmLang.TOOLTIP_HAND_PUMP, OdmClientBridge.pumpPerUse())
 			.withStyle(ChatFormatting.GRAY));
 	}
 }

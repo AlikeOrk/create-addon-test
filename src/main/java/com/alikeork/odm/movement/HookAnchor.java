@@ -12,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public record HookAnchor(ResourceKey<Level> dimension, BlockPos blockPos, Vec3 hitPoint, double ropeLength) {
 	public HookAnchor withRopeLength(double newRopeLength) {
-		return new HookAnchor(dimension, blockPos, hitPoint, newRopeLength);
+		return newRopeLength == ropeLength ? this : new HookAnchor(dimension, blockPos, hitPoint, newRopeLength);
 	}
 
 	public boolean isInDimension(@Nullable ResourceKey<Level> currentDimension) {
