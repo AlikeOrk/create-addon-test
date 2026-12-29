@@ -56,7 +56,7 @@ public final class OdmEquipment {
 	}
 
 	public static boolean hasRightHandle(Player player) {
-		return player.getInventory().getItem(0).is(OdmItems.RIGHT_HANDLE.get());
+		return player.getMainHandItem().is(OdmItems.RIGHT_HANDLE.get());
 	}
 
 	public static boolean hasFullSet(Player player) {
