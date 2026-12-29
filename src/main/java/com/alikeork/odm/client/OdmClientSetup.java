@@ -63,6 +63,7 @@ public final class OdmClientSetup {
 	private static int lastSentMask = -1;
 	private static int resendTimer;
 	private static boolean wasInWorld;
+	private static boolean keysMigrated;
 
 	private OdmClientSetup() {
 	}
@@ -150,6 +151,7 @@ public final class OdmClientSetup {
 
 	private static void onClientTick(ClientTickEvent.Post event) {
 		Minecraft minecraft = Minecraft.getInstance();
+		migrateKeyBindings(minecraft);
 		LocalPlayer player = minecraft.player;
 		if (player == null || minecraft.level == null) {
 			if (wasInWorld) {
@@ -213,6 +215,24 @@ public final class OdmClientSetup {
 			PacketDistributor.sendToServer(new InputStatePayload(mask));
 		}
 		OdmClientEffects.tick(player, mask, fullSet);
+	}
+
+	/**
+	 * Existing installs have the old defaults (boost = Space, reel = Left Shift) persisted in options.txt,
+	 * which override the new Java defaults. Swap them once when both still hold the old pair.
+	 */
+	private static void migrateKeyBindings(Minecraft minecraft) {
+		if (keysMigrated)
+			return;
+		keysMigrated = true;
+		boolean boostIsOldSpace = KEY_BOOST_FORWARD.getKey().getValue() == GLFW.GLFW_KEY_SPACE;
+		boolean reelIsOldShift = KEY_REEL.getKey().getValue() == GLFW.GLFW_KEY_LEFT_SHIFT;
+		if (boostIsOldSpace && reelIsOldShift) {
+			minecraft.options.setKey(KEY_BOOST_FORWARD,
+				InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_LEFT_SHIFT));
+			minecraft.options.setKey(KEY_REEL, InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_SPACE));
+			minecraft.options.save();
+		}
 	}
 
 	private static boolean isFullSetClient(Player player) {

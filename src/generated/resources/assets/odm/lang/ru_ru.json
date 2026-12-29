@@ -26,6 +26,7 @@
   "subtitles.odm.draw": "Клинки УПМ извлечены",
   "subtitles.odm.launch": "Выстрел крюком УПМ",
   "subtitles.odm.pump": "Ручной насос",
+  "subtitles.odm.reel": "Сматывание троса УПМ",
   "tooltip.odm.blade": "Тяжёлое лезвие УПМ: %s урона, %s использований",
   "tooltip.odm.gas": "Газ: %s / %s",
   "tooltip.odm.hand_pump": "Удерживайте ПКМ, чтобы заправить баллон (+%s газа)"

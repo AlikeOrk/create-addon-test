@@ -40,6 +40,7 @@ public final class OdmRuLangProvider extends LanguageProvider {
 		add(OdmLang.SUBTITLE_BOOST, "Газовый импульс УПМ");
 		add(OdmLang.SUBTITLE_DRAW, "Клинки УПМ извлечены");
 		add(OdmLang.SUBTITLE_PUMP, "Ручной насос");
+		add(OdmLang.SUBTITLE_REEL, "Сматывание троса УПМ");
 		add(OdmLang.KEY_CATEGORY, "УПМ");
 		add(OdmLang.KEY_BOOST_FORWARD, "Импульс вперёд (удержание)");
 		add(OdmLang.KEY_BOOST_LEFT, "Импульс влево (удержание)");

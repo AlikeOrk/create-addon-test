@@ -164,6 +164,7 @@ public final class OdmMovementController {
 
 		if (!hooked) {
 			state.setBoostSoundCooldown(0);
+			state.setReelActive(false);
 			return;
 		}
 
@@ -211,14 +212,18 @@ public final class OdmMovementController {
 
 		int reelCost = OdmConfig.REEL_GAS_PER_TICK.get();
 		boolean reel = state.isReelHeld() && GasRules.canSpend(gas - spent, reelCost);
-		if (reel)
+		if (reel) {
 			spent += reelCost;
+			if (!state.isReelActive())
+				OdmSounds.playInFront(player.level(), player, OdmSounds.REEL.get(), 0.55F, 1.0F);
+		}
+		state.setReelActive(reel);
 		if (spent > 0 && shouldConsumeResources(player))
 			GasCanisterItem.setGas(canister, GasRules.spend(gas, spent, capacity), capacity);
 		if (boosting) {
 			int cooldown = state.getBoostSoundCooldown();
 			if (cooldown <= 0) {
-				OdmSounds.playInFront(player.level(), player, OdmSounds.BOOST.get(), 0.55F,
+				OdmSounds.playInFront(player.level(), player, OdmSounds.BOOST.get(), 0.28F,
 					0.94F + player.getRandom().nextFloat() * 0.12F);
 				cooldown = 45;
 			}

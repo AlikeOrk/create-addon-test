@@ -29,6 +29,7 @@ public final class OdmDatagen {
 			provider.add(OdmLang.SUBTITLE_BOOST, "ODM gas boost");
 			provider.add(OdmLang.SUBTITLE_DRAW, "ODM blades drawn");
 			provider.add(OdmLang.SUBTITLE_PUMP, "Hand pump");
+			provider.add(OdmLang.SUBTITLE_REEL, "ODM rope reeling");
 			provider.add(OdmLang.KEY_CATEGORY, "ODM Gear");
 			provider.add(OdmLang.KEY_BOOST_FORWARD, "Forward boost (hold)");
 			provider.add(OdmLang.KEY_BOOST_LEFT, "Left boost (hold)");

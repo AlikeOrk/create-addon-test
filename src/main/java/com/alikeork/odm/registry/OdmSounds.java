@@ -21,6 +21,7 @@ public final class OdmSounds {
 	public static final DeferredHolder<SoundEvent, SoundEvent> BOOST = register("boost");
 	public static final DeferredHolder<SoundEvent, SoundEvent> DRAW = register("draw");
 	public static final DeferredHolder<SoundEvent, SoundEvent> PUMP = register("pump");
+	public static final DeferredHolder<SoundEvent, SoundEvent> REEL = register("reel");
 
 	private OdmSounds() {
 	}

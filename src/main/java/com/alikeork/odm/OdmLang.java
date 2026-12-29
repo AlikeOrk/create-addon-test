@@ -8,6 +8,7 @@ public final class OdmLang {
 	public static final String SUBTITLE_BOOST = "subtitles.odm.boost";
 	public static final String SUBTITLE_DRAW = "subtitles.odm.draw";
 	public static final String SUBTITLE_PUMP = "subtitles.odm.pump";
+	public static final String SUBTITLE_REEL = "subtitles.odm.reel";
 
 	public static final String KEY_CATEGORY = "key.categories.odm";
 	public static final String KEY_BOOST_FORWARD = "key.odm.boost_forward";

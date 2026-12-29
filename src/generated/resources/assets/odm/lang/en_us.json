@@ -26,6 +26,7 @@
   "subtitles.odm.draw": "ODM blades drawn",
   "subtitles.odm.launch": "ODM hook launched",
   "subtitles.odm.pump": "Hand pump",
+  "subtitles.odm.reel": "ODM rope reeling",
   "tooltip.odm.blade": "Heavy ODM blade: %s damage, %s uses",
   "tooltip.odm.gas": "Gas: %s / %s",
   "tooltip.odm.hand_pump": "Hold right-click to refill a canister (+%s gas)"
