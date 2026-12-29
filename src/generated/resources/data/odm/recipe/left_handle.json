@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "H": {
+      "item": "create:shaft"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "U": {
+      "item": "minecraft:iron_nugget"
+    }
+  },
+  "pattern": [
+    " L",
+    "UH"
+  ],
+  "result": {
+    "count": 1,
+    "id": "odm:left_handle"
+  }
+}

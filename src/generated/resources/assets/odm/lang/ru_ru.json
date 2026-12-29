@@ -1,0 +1,23 @@
+{
+  "curios.identifier.odm_belt_chest": "Грудной ремень",
+  "curios.identifier.odm_belt_legs": "Ножные ремни",
+  "curios.identifier.odm_belt_waist": "Поясной ремень",
+  "curios.identifier.odm_gas": "Баллон с газом",
+  "curios.identifier.odm_gear": "УПМ",
+  "hud.odm.set_missing": "неполный комплект",
+  "hud.odm.set_ready": "комплект",
+  "hud.odm.status": "УПМ: %s | Газ: %s/%s | Лезвия: %s",
+  "item.odm.blade": "Лезвие",
+  "item.odm.chest_harness": "Грудной ремень",
+  "item.odm.gas_canister": "Баллон с газом",
+  "item.odm.gear": "УПМ с коробами для лезвий",
+  "item.odm.hand_pump": "Ручной насос",
+  "item.odm.left_handle": "Левая рукоятка",
+  "item.odm.leg_straps": "Ножные ремни",
+  "item.odm.right_handle": "Правая рукоятка",
+  "item.odm.waist_belt": "Поясной ремень",
+  "itemGroup.odm.odm_gear": "ODM Gear (УПМ)",
+  "tooltip.odm.blade": "Тяжёлое лезвие УПМ: %s урона, %s использований",
+  "tooltip.odm.gas": "Газ: %s / %s",
+  "tooltip.odm.hand_pump": "Удерживайте ПКМ, чтобы заправить баллон (+250 газа)"
+}

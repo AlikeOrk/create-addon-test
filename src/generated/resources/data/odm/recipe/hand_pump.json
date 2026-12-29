@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": {
+      "item": "minecraft:iron_ingot"
+    },
+    "H": {
+      "item": "create:shaft"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    }
+  },
+  "pattern": [
+    " G ",
+    "GHG",
+    " L "
+  ],
+  "result": {
+    "count": 1,
+    "id": "odm:hand_pump"
+  }
+}

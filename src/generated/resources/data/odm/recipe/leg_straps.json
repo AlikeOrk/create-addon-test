@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "N": {
+      "item": "minecraft:string"
+    },
+    "U": {
+      "item": "minecraft:iron_nugget"
+    }
+  },
+  "pattern": [
+    "L L",
+    "NUN",
+    " L "
+  ],
+  "result": {
+    "count": 1,
+    "id": "odm:leg_straps"
+  }
+}

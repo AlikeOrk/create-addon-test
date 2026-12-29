@@ -1,0 +1,12 @@
+{
+  "entities": [
+    "minecraft:player"
+  ],
+  "slots": [
+    "odm_belt_chest",
+    "odm_belt_waist",
+    "odm_belt_legs",
+    "odm_gear",
+    "odm_gas"
+  ]
+}

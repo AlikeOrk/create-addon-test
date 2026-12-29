@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": {
+      "item": "minecraft:iron_ingot"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "N": {
+      "item": "minecraft:string"
+    }
+  },
+  "pattern": [
+    "L L",
+    "NGN",
+    "L L"
+  ],
+  "result": {
+    "count": 1,
+    "id": "odm:chest_harness"
+  }
+}

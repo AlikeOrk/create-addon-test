@@ -1,0 +1,23 @@
+{
+  "curios.identifier.odm_belt_chest": "ssǝuɹɐH ʇsǝɥƆ",
+  "curios.identifier.odm_belt_legs": "sdɐɹʇS bǝꞀ",
+  "curios.identifier.odm_belt_waist": "ʇןǝᗺ ʇsıɐM",
+  "curios.identifier.odm_gas": "ɹǝʇsıuɐƆ sɐ⅁",
+  "curios.identifier.odm_gear": "ɹɐǝ⅁ WᗡO",
+  "hud.odm.set_missing": "ǝʇǝןdɯoɔuı ʇǝs",
+  "hud.odm.set_ready": "ʎpɐǝɹ ʇǝs",
+  "hud.odm.status": "%s :sǝpɐןᗺ | %s/%s :sɐ⅁ | %s :WᗡO",
+  "item.odm.blade": "ǝpɐןᗺ WᗡO",
+  "item.odm.chest_harness": "ssǝuɹɐH ʇsǝɥƆ",
+  "item.odm.gas_canister": "ɹǝʇsıuɐƆ sɐ⅁",
+  "item.odm.gear": "ɹɐǝ⅁ WᗡO",
+  "item.odm.hand_pump": "dɯnԀ puɐH",
+  "item.odm.left_handle": "ǝןpuɐH ʇɟǝꞀ",
+  "item.odm.leg_straps": "sdɐɹʇS bǝꞀ",
+  "item.odm.right_handle": "ǝןpuɐH ʇɥbıᴚ",
+  "item.odm.waist_belt": "ʇןǝᗺ ʇsıɐM",
+  "itemGroup.odm.odm_gear": "ɹɐǝ⅁ ɯpO",
+  "tooltip.odm.blade": "sǝsn %s 'ǝbɐɯɐp %s :ǝpɐןq WᗡO ʎʌɐǝH",
+  "tooltip.odm.gas": "%s / %s :sɐ⅁",
+  "tooltip.odm.hand_pump": ")sɐb 0ϛᄅ+( ɹǝʇsıuɐɔ ɐ ןןıɟǝɹ oʇ ʞɔıןɔ-ʇɥbıɹ pןoH"
+}

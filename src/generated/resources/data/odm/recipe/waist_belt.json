@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": {
+      "item": "minecraft:iron_ingot"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    },
+    "N": {
+      "item": "minecraft:string"
+    }
+  },
+  "pattern": [
+    "LGL",
+    " N "
+  ],
+  "result": {
+    "count": 1,
+    "id": "odm:waist_belt"
+  }
+}

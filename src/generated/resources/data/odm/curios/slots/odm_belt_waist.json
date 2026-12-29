@@ -1,0 +1,8 @@
+{
+  "icon": "curios:slot/empty_belt_slot",
+  "order": 150,
+  "size": 1,
+  "validators": [
+    "curios:tag"
+  ]
+}
