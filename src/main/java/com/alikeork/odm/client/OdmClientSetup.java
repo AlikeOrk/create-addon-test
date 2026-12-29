@@ -42,13 +42,13 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public final class OdmClientSetup {
 	private static final KeyMapping KEY_BOOST_FORWARD = new KeyMapping(OdmLang.KEY_BOOST_FORWARD,
-		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_SPACE, OdmLang.KEY_CATEGORY);
+		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_SHIFT, OdmLang.KEY_CATEGORY);
 	private static final KeyMapping KEY_BOOST_LEFT = new KeyMapping(OdmLang.KEY_BOOST_LEFT,
 		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, OdmLang.KEY_CATEGORY);
 	private static final KeyMapping KEY_BOOST_RIGHT = new KeyMapping(OdmLang.KEY_BOOST_RIGHT,
 		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, OdmLang.KEY_CATEGORY);
 	private static final KeyMapping KEY_REEL = new KeyMapping(OdmLang.KEY_REEL,
-		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_SHIFT, OdmLang.KEY_CATEGORY);
+		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_SPACE, OdmLang.KEY_CATEGORY);
 	private static final KeyMapping KEY_BLADES = new KeyMapping(OdmLang.KEY_BLADES,
 		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, OdmLang.KEY_CATEGORY);
 	private static final KeyMapping KEY_PAYOUT = new KeyMapping(OdmLang.KEY_PAYOUT,
