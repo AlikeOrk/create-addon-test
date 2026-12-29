@@ -36,11 +36,10 @@ public final class OdmRuLangProvider extends LanguageProvider {
 		add(OdmLang.TOOLTIP_GAS, "Газ: %s / %s");
 		add(OdmLang.TOOLTIP_HAND_PUMP, "Удерживайте ПКМ, чтобы заправить баллон (+%s газа)");
 		add(OdmLang.TOOLTIP_BLADE, "Тяжёлое лезвие УПМ: %s урона, %s использований");
-		add(OdmLang.HUD_STATUS, "УПМ: %s | Газ: %s/%s | Лезвия: %s | Крюки: Л %s, П %s");
-		add(OdmLang.HUD_SET_READY, "комплект");
-		add(OdmLang.HUD_SET_MISSING, "неполный комплект");
-		add(OdmLang.HUD_HOOK_ON, "на");
-		add(OdmLang.HUD_HOOK_OFF, "нет");
+		add(OdmLang.SUBTITLE_LAUNCH, "Выстрел крюком УПМ");
+		add(OdmLang.SUBTITLE_BOOST, "Газовый импульс УПМ");
+		add(OdmLang.SUBTITLE_DRAW, "Клинки УПМ извлечены");
+		add(OdmLang.SUBTITLE_PUMP, "Ручной насос");
 		add(OdmLang.KEY_CATEGORY, "УПМ");
 		add(OdmLang.KEY_BOOST_FORWARD, "Импульс вперёд (удержание)");
 		add(OdmLang.KEY_BOOST_LEFT, "Импульс влево (удержание)");

@@ -25,11 +25,10 @@ public final class OdmDatagen {
 			provider.add(OdmLang.TOOLTIP_HAND_PUMP,
 				"Hold right-click to refill a canister (+%s gas)");
 			provider.add(OdmLang.TOOLTIP_BLADE, "Heavy ODM blade: %s damage, %s uses");
-			provider.add(OdmLang.HUD_STATUS, "ODM: %s | Gas: %s/%s | Blades: %s | Hooks: L %s, R %s");
-			provider.add(OdmLang.HUD_SET_READY, "set ready");
-			provider.add(OdmLang.HUD_SET_MISSING, "set incomplete");
-			provider.add(OdmLang.HUD_HOOK_ON, "on");
-			provider.add(OdmLang.HUD_HOOK_OFF, "off");
+			provider.add(OdmLang.SUBTITLE_LAUNCH, "ODM hook launched");
+			provider.add(OdmLang.SUBTITLE_BOOST, "ODM gas boost");
+			provider.add(OdmLang.SUBTITLE_DRAW, "ODM blades drawn");
+			provider.add(OdmLang.SUBTITLE_PUMP, "Hand pump");
 			provider.add(OdmLang.KEY_CATEGORY, "ODM Gear");
 			provider.add(OdmLang.KEY_BOOST_FORWARD, "Forward boost (hold)");
 			provider.add(OdmLang.KEY_BOOST_LEFT, "Left boost (hold)");

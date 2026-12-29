@@ -1,5 +1,5 @@
 {
-  "icon": "curios:slot/empty_charm_slot",
+  "icon": "odm:slot/gas_canister",
   "order": 180,
   "size": 1,
   "validators": [

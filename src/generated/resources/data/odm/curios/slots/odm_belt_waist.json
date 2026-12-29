@@ -1,5 +1,5 @@
 {
-  "icon": "curios:slot/empty_belt_slot",
+  "icon": "odm:slot/waist_belt",
   "order": 150,
   "size": 1,
   "validators": [

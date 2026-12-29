@@ -11,6 +11,7 @@ import com.alikeork.odm.registry.OdmAttachments;
 import com.alikeork.odm.registry.OdmCreativeTabs;
 import com.alikeork.odm.registry.OdmDataComponents;
 import com.alikeork.odm.registry.OdmItems;
+import com.alikeork.odm.registry.OdmSounds;
 import com.mojang.logging.LogUtils;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 
@@ -32,6 +33,7 @@ public class OdmMod {
 	public OdmMod(IEventBus modEventBus, ModContainer modContainer) {
 		REGISTRATE.registerEventListeners(modEventBus);
 		OdmDataComponents.register(modEventBus);
+		OdmSounds.register(modEventBus);
 		OdmAttachments.register(modEventBus);
 		OdmCreativeTabs.register();
 		OdmItems.register();
@@ -47,6 +49,7 @@ public class OdmMod {
 		NeoForge.EVENT_BUS.addListener(OdmPlayerEvents::onPlayerLoggedOut);
 		NeoForge.EVENT_BUS.addListener(OdmPlayerEvents::onPlayerRespawn);
 		NeoForge.EVENT_BUS.addListener(OdmPlayerEvents::onPlayerChangedDimension);
+		NeoForge.EVENT_BUS.addListener(OdmPlayerEvents::onStartTracking);
 
 		if (FMLEnvironment.dist == Dist.CLIENT)
 			OdmClientSetup.init(modEventBus);

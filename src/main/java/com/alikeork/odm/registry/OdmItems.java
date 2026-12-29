@@ -24,7 +24,7 @@ public final class OdmItems {
 		.item("chest_harness", AccessoryItem::new)
 		.properties(p -> p.stacksTo(1))
 		.tag(CuriosTags.createItemTag(OdmSlots.BELT_CHEST))
-		.model((ctx, prov) -> prov.generated(ctx, vanillaTexture("leather_chestplate")))
+		.model((ctx, prov) -> prov.generated(ctx))
 		.lang("Chest Harness")
 		.register();
 
@@ -32,7 +32,7 @@ public final class OdmItems {
 		.item("waist_belt", AccessoryItem::new)
 		.properties(p -> p.stacksTo(1))
 		.tag(CuriosTags.createItemTag(OdmSlots.BELT_WAIST))
-		.model((ctx, prov) -> prov.generated(ctx, vanillaTexture("leather")))
+		.model((ctx, prov) -> prov.generated(ctx))
 		.lang("Waist Belt")
 		.register();
 
@@ -40,7 +40,7 @@ public final class OdmItems {
 		.item("leg_straps", AccessoryItem::new)
 		.properties(p -> p.stacksTo(1))
 		.tag(CuriosTags.createItemTag(OdmSlots.BELT_LEGS))
-		.model((ctx, prov) -> prov.generated(ctx, vanillaTexture("leather_leggings")))
+		.model((ctx, prov) -> prov.generated(ctx))
 		.lang("Leg Straps")
 		.register();
 
@@ -48,21 +48,27 @@ public final class OdmItems {
 		.item("gear", OdmGearItem::new)
 		.properties(p -> p.stacksTo(1))
 		.tag(CuriosTags.createItemTag(OdmSlots.GEAR))
-		.model((ctx, prov) -> prov.generated(ctx, vanillaTexture("iron_chestplate")))
+		.model((ctx, prov) -> prov.generated(ctx))
 		.lang("ODM Gear")
 		.register();
+
+	public static final ResourceLocation DRAWN = ResourceLocation.fromNamespaceAndPath(OdmMod.ID, "drawn");
 
 	public static final ItemEntry<HandleItem> LEFT_HANDLE = OdmMod.REGISTRATE
 		.item("left_handle", HandleItem::new)
 		.properties(p -> p.stacksTo(1))
-		.model((ctx, prov) -> prov.generated(ctx, vanillaTexture("stick")))
+		.model((ctx, prov) -> prov.handheld(ctx).override().predicate(DRAWN, 1)
+			.model(prov.withExistingParent("item/left_handle_drawn", "item/handheld")
+				.texture("layer0", "odm:item/left_handle_drawn")))
 		.lang("Left Handle")
 		.register();
 
 	public static final ItemEntry<HandleItem> RIGHT_HANDLE = OdmMod.REGISTRATE
 		.item("right_handle", HandleItem::new)
 		.properties(p -> p.stacksTo(1))
-		.model((ctx, prov) -> prov.generated(ctx, vanillaTexture("stick")))
+		.model((ctx, prov) -> prov.handheld(ctx).override().predicate(DRAWN, 1)
+			.model(prov.withExistingParent("item/right_handle_drawn", "item/handheld")
+				.texture("layer0", "odm:item/right_handle_drawn")))
 		.lang("Right Handle")
 		.register();
 
@@ -71,29 +77,25 @@ public final class OdmItems {
 		.properties(p -> p.stacksTo(1)
 			.component(OdmDataComponents.GAS, 0))
 		.tag(CuriosTags.createItemTag(OdmSlots.GAS))
-		.model((ctx, prov) -> prov.generated(ctx, vanillaTexture("glass_bottle")))
+		.model((ctx, prov) -> prov.generated(ctx))
 		.lang("Gas Canister")
 		.register();
 
 	public static final ItemEntry<HandPumpItem> HAND_PUMP = OdmMod.REGISTRATE
 		.item("hand_pump", HandPumpItem::new)
 		.properties(p -> p.durability(GasRules.PUMP_DURABILITY))
-		.model((ctx, prov) -> prov.generated(ctx, vanillaTexture("shears")))
+		.model((ctx, prov) -> prov.generated(ctx))
 		.lang("Hand Pump")
 		.register();
 
 	public static final ItemEntry<BladeItem> BLADE = OdmMod.REGISTRATE
 		.item("blade", BladeItem::new)
 		.properties(p -> p.attributes(SwordItem.createAttributes(OdmToolMaterials.BLADE, 3.0F, -2.4F)))
-		.model((ctx, prov) -> prov.generated(ctx, vanillaTexture("iron_sword")))
+		.model((ctx, prov) -> prov.handheld(ctx))
 		.lang("ODM Blade")
 		.register();
 
 	public static void register() {
 		// Forces class initialization so Registrate builders run.
-	}
-
-	private static ResourceLocation vanillaTexture(String name) {
-		return ResourceLocation.fromNamespaceAndPath("minecraft", "item/" + name);
 	}
 }

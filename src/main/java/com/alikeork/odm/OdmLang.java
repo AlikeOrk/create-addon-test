@@ -4,11 +4,10 @@ public final class OdmLang {
 	public static final String TOOLTIP_GAS = "tooltip.odm.gas";
 	public static final String TOOLTIP_HAND_PUMP = "tooltip.odm.hand_pump";
 	public static final String TOOLTIP_BLADE = "tooltip.odm.blade";
-	public static final String HUD_STATUS = "hud.odm.status";
-	public static final String HUD_SET_READY = "hud.odm.set_ready";
-	public static final String HUD_SET_MISSING = "hud.odm.set_missing";
-	public static final String HUD_HOOK_ON = "hud.odm.hook_on";
-	public static final String HUD_HOOK_OFF = "hud.odm.hook_off";
+	public static final String SUBTITLE_LAUNCH = "subtitles.odm.launch";
+	public static final String SUBTITLE_BOOST = "subtitles.odm.boost";
+	public static final String SUBTITLE_DRAW = "subtitles.odm.draw";
+	public static final String SUBTITLE_PUMP = "subtitles.odm.pump";
 
 	public static final String KEY_CATEGORY = "key.categories.odm";
 	public static final String KEY_BOOST_FORWARD = "key.odm.boost_forward";

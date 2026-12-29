@@ -1,5 +1,5 @@
 {
-  "icon": "curios:slot/empty_body_slot",
+  "icon": "odm:slot/chest_harness",
   "order": 140,
   "size": 1,
   "validators": [

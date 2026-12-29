@@ -63,4 +63,9 @@ public final class OdmPlayerEvents {
 			OdmStatusEvents.sync(player, true);
 		}
 	}
+
+	public static void onStartTracking(PlayerEvent.StartTracking event) {
+		if (event.getTarget() instanceof ServerPlayer target && event.getEntity() instanceof ServerPlayer viewer)
+			OdmStatusEvents.sendVisualTo(target, viewer);
+	}
 }

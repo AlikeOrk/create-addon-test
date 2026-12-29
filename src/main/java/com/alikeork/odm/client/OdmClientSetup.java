@@ -3,6 +3,7 @@ package com.alikeork.odm.client;
 import org.lwjgl.glfw.GLFW;
 
 import com.alikeork.odm.OdmLang;
+import com.alikeork.odm.OdmMod;
 import com.alikeork.odm.accessory.OdmEquipment;
 import com.alikeork.odm.item.HandPumpItem;
 import com.alikeork.odm.movement.MovementRules;
@@ -15,19 +16,23 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.network.chat.Component;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Client-only keybinds, mouse click interception, action polling and the action bar HUD.
+ * Client-only keybinds, mouse click interception, input polling, HUD layer, rope rendering and pose hooks.
  * Loaded only when the game runs on the physical client.
  */
 public final class OdmClientSetup {
@@ -45,13 +50,11 @@ public final class OdmClientSetup {
 		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, OdmLang.KEY_CATEGORY);
 
 	private static final int INPUT_RESEND_TICKS = 20;
-	private static final int STATUS_INTERVAL_TICKS = 20;
 
 	private static boolean prevAttackDown;
 	private static boolean prevUseDown;
 	private static int lastSentMask = -1;
 	private static int resendTimer;
-	private static int statusTimer;
 	private static boolean wasInWorld;
 
 	private OdmClientSetup() {
@@ -59,9 +62,26 @@ public final class OdmClientSetup {
 
 	public static void init(IEventBus modEventBus) {
 		modEventBus.addListener(OdmClientSetup::onRegisterKeyMappings);
+		modEventBus.addListener(OdmClientSetup::onRegisterGuiLayers);
+		modEventBus.addListener(OdmClientSetup::onClientSetup);
 		NeoForge.EVENT_BUS.addListener(OdmClientSetup::onClientTick);
 		NeoForge.EVENT_BUS.addListener(OdmClientSetup::onInteractionKey);
+		NeoForge.EVENT_BUS.addListener(OdmClientVisuals::onRenderLevel);
+		NeoForge.EVENT_BUS.addListener(OdmClientVisuals::onRenderPlayer);
+		NeoForge.EVENT_BUS.addListener(OdmClientVisuals::onLoggingOut);
 		OdmClientBridge.setHudHandler(OdmClientState::update);
+		OdmClientBridge.setVisualHandler(OdmClientVisuals::update);
+	}
+
+	private static void onClientSetup(FMLClientSetupEvent event) {
+		event.enqueueWork(() -> {
+			ItemProperties.register(OdmItems.LEFT_HANDLE.get(), OdmItems.DRAWN,
+				(stack, level, entity, seed) -> entity != null && OdmClientVisuals.holdingBlades(entity) ? 1.0F
+					: 0.0F);
+			ItemProperties.register(OdmItems.RIGHT_HANDLE.get(), OdmItems.DRAWN,
+				(stack, level, entity, seed) -> entity != null && OdmClientVisuals.holdingBlades(entity) ? 1.0F
+					: 0.0F);
+		});
 	}
 
 	private static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
@@ -71,6 +91,11 @@ public final class OdmClientSetup {
 		event.register(KEY_REEL);
 		event.register(KEY_BLADES);
 		event.register(KEY_RELEASE_ALL);
+	}
+
+	private static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
+		event.registerAbove(VanillaGuiLayers.HOTBAR,
+			ResourceLocation.fromNamespaceAndPath(OdmMod.ID, "hud"), OdmHudOverlay.LAYER);
 	}
 
 	/**
@@ -103,16 +128,18 @@ public final class OdmClientSetup {
 		if (player == null || minecraft.level == null) {
 			if (wasInWorld) {
 				OdmClientState.reset();
+				OdmClientVisuals.clear();
+				OdmClientEffects.reset();
 				wasInWorld = false;
 			}
 			prevAttackDown = false;
 			prevUseDown = false;
 			lastSentMask = -1;
 			resendTimer = 0;
-			statusTimer = 0;
 			return;
 		}
 		wasInWorld = true;
+		OdmClientVisuals.tickLevel(minecraft.level);
 
 		boolean inGame = minecraft.screen == null;
 		boolean mouseActive = inGame && minecraft.mouseHandler.isMouseGrabbed();
@@ -157,26 +184,7 @@ public final class OdmClientSetup {
 			resendTimer = 0;
 			PacketDistributor.sendToServer(new InputStatePayload(mask));
 		}
-
-		if (++statusTimer >= STATUS_INTERVAL_TICKS) {
-			statusTimer = 0;
-			renderActionBar(player);
-		}
-	}
-
-	private static void renderActionBar(LocalPlayer player) {
-		if (!OdmClientState.hasData()
-			|| (!OdmClientState.anyEquipment() && !OdmClientState.leftHooked() && !OdmClientState.rightHooked()))
-			return;
-
-		Component setStatus = Component.translatable(
-			OdmClientState.fullSet() ? OdmLang.HUD_SET_READY : OdmLang.HUD_SET_MISSING);
-		Component left = Component.translatable(
-			OdmClientState.leftHooked() ? OdmLang.HUD_HOOK_ON : OdmLang.HUD_HOOK_OFF);
-		Component right = Component.translatable(
-			OdmClientState.rightHooked() ? OdmLang.HUD_HOOK_ON : OdmLang.HUD_HOOK_OFF);
-		player.displayClientMessage(Component.translatable(OdmLang.HUD_STATUS, setStatus,
-			OdmClientState.gas(), OdmClientState.capacity(), OdmClientState.blades(), left, right), true);
+		OdmClientEffects.tick(player, mask, fullSet);
 	}
 
 	private static boolean isFullSetClient(Player player) {

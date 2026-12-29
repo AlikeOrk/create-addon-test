@@ -24,6 +24,9 @@ public final class OdmMovementState {
 	private int lastHudFlags = -1;
 	private int lastHudGas = -1;
 	private int lastHudBlades = -1;
+	private final int[] lastVisual = {-1, 0, 0, 0, 0, 0, 0, 0, 0};
+	private boolean bladeSoundPlayed;
+	private int boostSoundCooldown;
 
 	public static OdmMovementState get(Player player) {
 		return player.getData(OdmAttachments.MOVEMENT_STATE.get());
@@ -108,10 +111,12 @@ public final class OdmMovementState {
 		rightHook = null;
 		fallGraceTicks = 0;
 		bladeCooldowns.clear();
+		bladeSoundPlayed = false;
+		boostSoundCooldown = 0;
 	}
 
 	/**
-	 * Full reset: runtime state plus held inputs and the HUD sync snapshot.
+	 * Full reset: runtime state plus held inputs and the sync snapshots.
 	 */
 	public void clearAll() {
 		clearRuntime();
@@ -119,6 +124,41 @@ public final class OdmMovementState {
 		lastHudFlags = -1;
 		lastHudGas = -1;
 		lastHudBlades = -1;
+		lastVisual[0] = -1;
+	}
+
+	public boolean visualChanged(int flags, int lx, int ly, int lz, int llen, int rx, int ry, int rz, int rlen) {
+		return lastVisual[0] != flags || lastVisual[1] != lx || lastVisual[2] != ly || lastVisual[3] != lz
+			|| lastVisual[4] != llen || lastVisual[5] != rx || lastVisual[6] != ry || lastVisual[7] != rz
+			|| lastVisual[8] != rlen;
+	}
+
+	public void acceptVisual(int flags, int lx, int ly, int lz, int llen, int rx, int ry, int rz, int rlen) {
+		lastVisual[0] = flags;
+		lastVisual[1] = lx;
+		lastVisual[2] = ly;
+		lastVisual[3] = lz;
+		lastVisual[4] = llen;
+		lastVisual[5] = rx;
+		lastVisual[6] = ry;
+		lastVisual[7] = rz;
+		lastVisual[8] = rlen;
+	}
+
+	public boolean isBladeSoundPlayed() {
+		return bladeSoundPlayed;
+	}
+
+	public void setBladeSoundPlayed(boolean bladeSoundPlayed) {
+		this.bladeSoundPlayed = bladeSoundPlayed;
+	}
+
+	public int getBoostSoundCooldown() {
+		return boostSoundCooldown;
+	}
+
+	public void setBoostSoundCooldown(int boostSoundCooldown) {
+		this.boostSoundCooldown = Math.max(0, boostSoundCooldown);
 	}
 
 	public boolean isHudSynced(int flags, int gas, int blades) {

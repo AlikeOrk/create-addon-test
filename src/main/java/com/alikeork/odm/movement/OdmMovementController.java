@@ -5,9 +5,13 @@ import com.alikeork.odm.infrastructure.OdmConfig;
 import com.alikeork.odm.item.GasCanisterItem;
 import com.alikeork.odm.item.GasRules;
 import com.alikeork.odm.movement.network.HookActionPayload;
+import com.alikeork.odm.registry.OdmSounds;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -73,6 +77,12 @@ public final class OdmMovementController {
 			GasCanisterItem.setGas(canister, GasRules.spend(gas, shotCost, capacity), capacity);
 
 		Level level = player.level();
+		double eyeX = player.getX();
+		double eyeY = player.getEyeY();
+		double eyeZ = player.getZ();
+		level.playSound(null, eyeX, eyeY, eyeZ, OdmSounds.LAUNCH.get(), SoundSource.PLAYERS, 0.75F, 1.0F);
+		if (level instanceof ServerLevel serverLevel)
+			serverLevel.sendParticles(ParticleTypes.CLOUD, eyeX, eyeY - 0.5, eyeZ, 3, 0.12, 0.1, 0.12, 0.02);
 		double range = OdmConfig.HOOK_RANGE.get();
 		Vec3 eye = player.getEyePosition();
 		Vec3 look = player.getViewVector(1.0F);
@@ -88,6 +98,9 @@ public final class OdmMovementController {
 			return;
 
 		Vec3 hitPoint = hit.getLocation();
+		if (level instanceof ServerLevel serverLevel)
+			serverLevel.sendParticles(ParticleTypes.CRIT, hitPoint.x, hitPoint.y, hitPoint.z, 6, 0.08, 0.08, 0.08,
+				0.05);
 		double centerX = player.getX();
 		double centerY = player.getY() + player.getBbHeight() * 0.5;
 		double centerZ = player.getZ();
@@ -149,8 +162,10 @@ public final class OdmMovementController {
 				state.setFallGraceTicks(state.getFallGraceTicks() - 1);
 		}
 
-		if (!hooked)
+		if (!hooked) {
+			state.setBoostSoundCooldown(0);
 			return;
+		}
 
 		HookAnchor left = state.getHook(HookSide.LEFT);
 		HookAnchor right = state.getHook(HookSide.RIGHT);
@@ -166,11 +181,13 @@ public final class OdmMovementController {
 		boolean forwardHeld = state.isForwardHeld();
 		int sideDirection = MovementRules.sideDirection(state.isLeftHeld(), state.isRightHeld());
 		Vec3 look = forwardHeld || sideDirection != 0 ? player.getViewVector(1.0F) : null;
+		boolean boosting = false;
 
 		if (forwardHeld) {
 			int cost = OdmConfig.FORWARD_GAS_PER_TICK.get();
 			if (GasRules.canSpend(gas - spent, cost)) {
 				spent += cost;
+				boosting = true;
 				double accel = OdmConfig.FORWARD_ACCELERATION.get();
 				vx += look.x * accel;
 				vy += look.y * accel;
@@ -185,6 +202,7 @@ public final class OdmMovementController {
 			double rightLengthSqr = rightX * rightX + rightZ * rightZ;
 			if (rightLengthSqr > 1.0E-6 && GasRules.canSpend(gas - spent, cost)) {
 				spent += cost;
+				boosting = true;
 				double scale = sideDirection * OdmConfig.SIDE_ACCELERATION.get() / Math.sqrt(rightLengthSqr);
 				vx += rightX * scale;
 				vz += rightZ * scale;
@@ -197,6 +215,17 @@ public final class OdmMovementController {
 			spent += reelCost;
 		if (spent > 0 && shouldConsumeResources(player))
 			GasCanisterItem.setGas(canister, GasRules.spend(gas, spent, capacity), capacity);
+		if (boosting) {
+			int cooldown = state.getBoostSoundCooldown();
+			if (cooldown <= 0) {
+				player.level().playSound(null, centerX, centerY, centerZ, OdmSounds.BOOST.get(), SoundSource.PLAYERS,
+					0.4F, 1.1F);
+				cooldown = 7;
+			}
+			state.setBoostSoundCooldown(cooldown - 1);
+		} else {
+			state.setBoostSoundCooldown(0);
+		}
 
 		double[] velocity = VELOCITY_SCRATCH.get();
 		double stiffness = OdmConfig.ROPE_STIFFNESS.get();

@@ -8,7 +8,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class OdmPayloads {
-	private static final String PROTOCOL_VERSION = "2";
+	private static final String PROTOCOL_VERSION = "3";
 
 	private OdmPayloads() {
 	}
@@ -30,5 +30,8 @@ public final class OdmPayloads {
 
 		registrar.playToClient(OdmHudPayload.TYPE, OdmHudPayload.STREAM_CODEC,
 			(payload, context) -> OdmClientBridge.acceptHud(payload));
+
+		registrar.playToClient(OdmVisualPayload.TYPE, OdmVisualPayload.STREAM_CODEC,
+			(payload, context) -> OdmClientBridge.acceptVisual(payload));
 	}
 }

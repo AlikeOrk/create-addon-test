@@ -4,6 +4,7 @@ import java.util.function.Consumer;
 
 import com.alikeork.odm.item.GasRules;
 import com.alikeork.odm.movement.network.OdmHudPayload;
+import com.alikeork.odm.movement.network.OdmVisualPayload;
 
 /**
  * Common indirection for client-side state. The dedicated server never receives clientbound
@@ -12,6 +13,8 @@ import com.alikeork.odm.movement.network.OdmHudPayload;
  */
 public final class OdmClientBridge {
 	private static Consumer<OdmHudPayload> hudHandler = payload -> {
+	};
+	private static Consumer<OdmVisualPayload> visualHandler = payload -> {
 	};
 	private static int gasCapacity = GasRules.DEFAULT_CAPACITY;
 	private static int pumpPerUse = GasRules.DEFAULT_PUMP_PER_USE;
@@ -25,6 +28,14 @@ public final class OdmClientBridge {
 
 	public static void acceptHud(OdmHudPayload payload) {
 		hudHandler.accept(payload);
+	}
+
+	public static void setVisualHandler(Consumer<OdmVisualPayload> handler) {
+		visualHandler = handler;
+	}
+
+	public static void acceptVisual(OdmVisualPayload payload) {
+		visualHandler.accept(payload);
 	}
 
 	public static void setDisplayStats(int capacity, int pumpPerUse) {

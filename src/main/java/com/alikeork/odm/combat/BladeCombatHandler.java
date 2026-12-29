@@ -3,9 +3,11 @@ package com.alikeork.odm.combat;
 import com.alikeork.odm.accessory.OdmEquipment;
 import com.alikeork.odm.infrastructure.OdmConfig;
 import com.alikeork.odm.movement.OdmMovementState;
+import com.alikeork.odm.registry.OdmSounds;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -22,10 +24,19 @@ public final class BladeCombatHandler {
 
 	public static void tick(ServerPlayer player) {
 		OdmMovementState state = OdmMovementState.get(player);
-		if (!state.isBladesHeld() || player.isSpectator() || !player.isAlive() || !OdmEquipment.hasFullSet(player))
+		if (player.isSpectator() || !player.isAlive() || !OdmEquipment.hasFullSet(player)) {
+			state.setBladeSoundPlayed(false);
 			return;
-		if (OdmEquipment.findFirstBlade(player).isEmpty())
+		}
+		if (!state.isBladesHeld() || OdmEquipment.findFirstBlade(player).isEmpty()) {
+			state.setBladeSoundPlayed(false);
 			return;
+		}
+		if (!state.isBladeSoundPlayed()) {
+			state.setBladeSoundPlayed(true);
+			player.level().playSound(null, player.getX(), player.getY() + 1.0, player.getZ(), OdmSounds.DRAW.get(),
+				SoundSource.PLAYERS, 0.55F, 1.0F);
+		}
 
 		ServerLevel level = player.serverLevel();
 		Vec3 look = player.getViewVector(1.0F);
