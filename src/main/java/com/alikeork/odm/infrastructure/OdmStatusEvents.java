@@ -71,10 +71,13 @@ public final class OdmStatusEvents {
 		int ry = quantize(rightPoint != null ? rightPoint.y : 0.0);
 		int rz = quantize(rightPoint != null ? rightPoint.z : 0.0);
 		int rlen = right != null ? (int) Math.round(right.ropeLength() * 100.0) : 0;
-		if (!force && !state.visualChanged(flags, lx, ly, lz, llen, rx, ry, rz, rlen))
+		int snapshotFlags = flags
+			| (left != null ? left.face().get3DDataValue() << 8 : 0)
+			| (right != null ? right.face().get3DDataValue() << 12 : 0);
+		if (!force && !state.visualChanged(snapshotFlags, lx, ly, lz, llen, rx, ry, rz, rlen))
 			return;
 
-		state.acceptVisual(flags, lx, ly, lz, llen, rx, ry, rz, rlen);
+		state.acceptVisual(snapshotFlags, lx, ly, lz, llen, rx, ry, rz, rlen);
 		PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
 			buildVisual(player, state, holdingBlades, true));
 	}
@@ -93,7 +96,8 @@ public final class OdmStatusEvents {
 			rightLength = Math.round(rightLength * 100.0) / 100.0;
 		}
 		return new OdmVisualPayload(player.getId(), flags, left != null ? left.hitPoint() : null, leftLength,
-			right != null ? right.hitPoint() : null, rightLength);
+			left != null ? left.face() : null, right != null ? right.hitPoint() : null, rightLength,
+			right != null ? right.face() : null);
 	}
 
 	private static int quantize(double value) {

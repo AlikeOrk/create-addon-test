@@ -46,6 +46,8 @@ public final class OdmClientSetup {
 		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_SHIFT, OdmLang.KEY_CATEGORY);
 	private static final KeyMapping KEY_BLADES = new KeyMapping(OdmLang.KEY_BLADES,
 		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, OdmLang.KEY_CATEGORY);
+	private static final KeyMapping KEY_PAYOUT = new KeyMapping(OdmLang.KEY_PAYOUT,
+		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, OdmLang.KEY_CATEGORY);
 	private static final KeyMapping KEY_RELEASE_ALL = new KeyMapping(OdmLang.KEY_RELEASE_ALL,
 		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, OdmLang.KEY_CATEGORY);
 
@@ -90,6 +92,7 @@ public final class OdmClientSetup {
 		event.register(KEY_BOOST_RIGHT);
 		event.register(KEY_REEL);
 		event.register(KEY_BLADES);
+		event.register(KEY_PAYOUT);
 		event.register(KEY_RELEASE_ALL);
 	}
 
@@ -175,6 +178,8 @@ public final class OdmClientSetup {
 				mask |= MovementRules.INPUT_REEL;
 			if (KEY_BLADES.isDown())
 				mask |= MovementRules.INPUT_BLADES;
+			if (KEY_PAYOUT.isDown())
+				mask |= MovementRules.INPUT_PAYOUT;
 		}
 		if (mask != lastSentMask) {
 			lastSentMask = mask;

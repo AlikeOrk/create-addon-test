@@ -19,6 +19,7 @@
   "key.odm.boost_forward": "Forward boost (hold)",
   "key.odm.boost_left": "Left boost (hold)",
   "key.odm.boost_right": "Right boost (hold)",
+  "key.odm.payout": "Let out rope (hold)",
   "key.odm.reel": "Reel in (hold)",
   "key.odm.release_all": "Release all hooks",
   "subtitles.odm.boost": "ODM gas boost",

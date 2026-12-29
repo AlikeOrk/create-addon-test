@@ -15,6 +15,7 @@ public final class OdmLang {
 	public static final String KEY_BOOST_RIGHT = "key.odm.boost_right";
 	public static final String KEY_REEL = "key.odm.reel";
 	public static final String KEY_BLADES = "key.odm.blades";
+	public static final String KEY_PAYOUT = "key.odm.payout";
 	public static final String KEY_RELEASE_ALL = "key.odm.release_all";
 
 	private OdmLang() {

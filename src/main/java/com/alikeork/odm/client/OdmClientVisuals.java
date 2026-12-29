@@ -4,6 +4,9 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+
 import com.alikeork.odm.movement.network.OdmVisualPayload;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -12,10 +15,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -28,12 +31,12 @@ import net.neoforged.neoforge.client.event.RenderPlayerEvent;
  * Also answers the drawn-handle item model predicate for any player.
  */
 public final class OdmClientVisuals {
-	private record Visual(boolean blades, Vec3 leftPoint, Vec3 rightPoint) {
+	private record Visual(boolean blades, @Nullable Vec3 leftPoint, @Nullable Direction leftFace,
+		@Nullable Vec3 rightPoint, @Nullable Direction rightFace) {
 	}
 
 	private static final Map<Integer, Visual> VISUALS = new HashMap<>();
-	private static final float ROPE_THICKNESS = 0.018F;
-	private static final float HOOK_SIZE = 0.055F;
+	private static final float ROPE_HALF_WIDTH = 0.04F;
 	private static ClientLevel lastLevel;
 
 	private OdmClientVisuals() {
@@ -46,9 +49,11 @@ public final class OdmClientVisuals {
 			return;
 		}
 		Vec3 left = (flags & OdmVisualPayload.FLAG_LEFT) != 0 ? payload.leftPoint() : null;
+		Direction leftFace = left != null && payload.leftFace() != null ? payload.leftFace() : Direction.UP;
 		Vec3 right = (flags & OdmVisualPayload.FLAG_RIGHT) != 0 ? payload.rightPoint() : null;
+		Direction rightFace = right != null && payload.rightFace() != null ? payload.rightFace() : Direction.UP;
 		VISUALS.put(payload.entityId(),
-			new Visual((flags & OdmVisualPayload.FLAG_BLADES) != 0, left, right));
+			new Visual((flags & OdmVisualPayload.FLAG_BLADES) != 0, left, leftFace, right, rightFace));
 	}
 
 	public static void clear() {
@@ -98,6 +103,7 @@ public final class OdmClientVisuals {
 		float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
 		MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
 		VertexConsumer consumer = null;
+		Matrix4f matrix = null;
 
 		Iterator<Map.Entry<Integer, Visual>> iterator = VISUALS.entrySet().iterator();
 		while (iterator.hasNext()) {
@@ -121,30 +127,171 @@ public final class OdmClientVisuals {
 			if (consumer == null) {
 				poseStack.pushPose();
 				poseStack.translate(-camera.x, -camera.y, -camera.z);
-				consumer = buffers.getBuffer(RenderType.lines());
+				consumer = buffers.getBuffer(RenderType.debugQuads());
+				matrix = poseStack.last().pose();
 			}
 			if (visual.leftPoint() != null)
-				drawTether(poseStack, consumer, px + rightX * 0.27, handY, pz + rightZ * 0.27, visual.leftPoint());
+				drawHookAndRope(consumer, matrix, px + rightX * 0.27, handY, pz + rightZ * 0.27, visual.leftPoint(),
+					visual.leftFace() != null ? visual.leftFace() : Direction.UP, camera);
 			if (visual.rightPoint() != null)
-				drawTether(poseStack, consumer, px - rightX * 0.27, handY, pz - rightZ * 0.27, visual.rightPoint());
+				drawHookAndRope(consumer, matrix, px - rightX * 0.27, handY, pz - rightZ * 0.27, visual.rightPoint(),
+					visual.rightFace() != null ? visual.rightFace() : Direction.UP, camera);
 		}
 		if (consumer != null) {
-			buffers.endBatch(RenderType.lines());
+			buffers.endBatch(RenderType.debugQuads());
 			poseStack.popPose();
 		}
 	}
 
-	private static void drawTether(PoseStack poseStack, VertexConsumer consumer, double sx, double sy, double sz,
-		Vec3 point) {
-		double ex = point.x;
-		double ey = point.y;
-		double ez = point.z;
-		LevelRenderer.renderLineBox(poseStack, consumer,
-			Math.min(sx, ex) - ROPE_THICKNESS, Math.min(sy, ey) - ROPE_THICKNESS, Math.min(sz, ez) - ROPE_THICKNESS,
-			Math.max(sx, ex) + ROPE_THICKNESS, Math.max(sy, ey) + ROPE_THICKNESS, Math.max(sz, ez) + ROPE_THICKNESS,
-			0.86F, 0.9F, 0.92F, 1.0F);
-		LevelRenderer.renderLineBox(poseStack, consumer,
-			ex - HOOK_SIZE, ey - HOOK_SIZE, ez - HOOK_SIZE, ex + HOOK_SIZE, ey + HOOK_SIZE, ez + HOOK_SIZE,
-			0.64F, 0.33F, 0.28F, 1.0F);
+	private static void drawHookAndRope(VertexConsumer consumer, Matrix4f matrix, double sx, double sy, double sz,
+		Vec3 anchor, Direction face, Vec3 camera) {
+		double nx = face.getStepX();
+		double ny = face.getStepY();
+		double nz = face.getStepZ();
+		// The rope meets the claw slightly outside the surface instead of ending inside the block.
+		double ex = anchor.x + nx * 0.14;
+		double ey = anchor.y + ny * 0.14;
+		double ez = anchor.z + nz * 0.14;
+
+		// Camera-facing ribbon so the rope is visible from any angle and direction.
+		double dx = ex - sx;
+		double dy = ey - sy;
+		double dz = ez - sz;
+		double mx = (sx + ex) * 0.5;
+		double my = (sy + ey) * 0.5;
+		double mz = (sz + ez) * 0.5;
+		double vx = camera.x - mx;
+		double vy = camera.y - my;
+		double vz = camera.z - mz;
+		double cx = dy * vz - dz * vy;
+		double cy = dz * vx - dx * vz;
+		double cz = dx * vy - dy * vx;
+		double cl = Math.sqrt(cx * cx + cy * cy + cz * cz);
+		if (cl < 1.0E-5) {
+			cx = -dz;
+			cy = 0.0;
+			cz = dx;
+			cl = Math.sqrt(cx * cx + cz * cz);
+			if (cl < 1.0E-5) {
+				cx = 1.0;
+				cy = 0.0;
+				cz = 0.0;
+				cl = 1.0;
+			}
+		}
+		double ox = cx / cl * ROPE_HALF_WIDTH;
+		double oy = cy / cl * ROPE_HALF_WIDTH;
+		double oz = cz / cl * ROPE_HALF_WIDTH;
+		addQuad(consumer, matrix,
+			sx - ox, sy - oy, sz - oz,
+			sx + ox, sy + oy, sz + oz,
+			ex + ox, ey + oy, ez + oz,
+			ex - ox, ey - oy, ez - oz,
+			0.9F, 0.95F, 1.0F, 1.0F);
+
+		// Perpendicular axes for the axis-aligned block face.
+		double ux;
+		double uy;
+		double uz;
+		double vx2;
+		double vy2;
+		double vz2;
+		if (nx != 0.0) {
+			ux = 0.0;
+			uy = 1.0;
+			uz = 0.0;
+			vx2 = 0.0;
+			vy2 = 0.0;
+			vz2 = 1.0;
+		} else if (ny != 0.0) {
+			ux = 1.0;
+			uy = 0.0;
+			uz = 0.0;
+			vx2 = 0.0;
+			vy2 = 0.0;
+			vz2 = 1.0;
+		} else {
+			ux = 1.0;
+			uy = 0.0;
+			uz = 0.0;
+			vx2 = 0.0;
+			vy2 = 1.0;
+			vz2 = 0.0;
+		}
+
+		// Shaft protruding from the surface.
+		double shaftX = anchor.x + nx * 0.1;
+		double shaftY = anchor.y + ny * 0.1;
+		double shaftZ = anchor.z + nz * 0.1;
+		addCuboid(consumer, matrix, shaftX, shaftY, shaftZ,
+			ux * 0.03, uy * 0.03, uz * 0.03,
+			vx2 * 0.03, vy2 * 0.03, vz2 * 0.03,
+			nx * 0.1, ny * 0.1, nz * 0.1,
+			0.24F, 0.28F, 0.33F, 1.0F);
+
+		// Crossed claws near the outer tip.
+		double clawX = anchor.x + nx * 0.19;
+		double clawY = anchor.y + ny * 0.19;
+		double clawZ = anchor.z + nz * 0.19;
+		addCuboid(consumer, matrix, clawX, clawY, clawZ,
+			ux * 0.09, uy * 0.09, uz * 0.09,
+			vx2 * 0.026, vy2 * 0.026, vz2 * 0.026,
+			nx * 0.026, ny * 0.026, nz * 0.026,
+			0.72F, 0.78F, 0.84F, 1.0F);
+		addCuboid(consumer, matrix, clawX, clawY, clawZ,
+			ux * 0.026, uy * 0.026, uz * 0.026,
+			vx2 * 0.08, vy2 * 0.08, vz2 * 0.08,
+			nx * 0.026, ny * 0.026, nz * 0.026,
+			0.72F, 0.78F, 0.84F, 1.0F);
+		addCuboid(consumer, matrix, anchor.x + nx * 0.235, anchor.y + ny * 0.235, anchor.z + nz * 0.235,
+			ux * 0.024, uy * 0.024, uz * 0.024,
+			vx2 * 0.024, vy2 * 0.024, vz2 * 0.024,
+			nx * 0.024, ny * 0.024, nz * 0.024,
+			0.94F, 0.97F, 1.0F, 1.0F);
+	}
+
+	private static void addCuboid(VertexConsumer consumer, Matrix4f matrix, double cx, double cy, double cz,
+		double ux, double uy, double uz, double vx, double vy, double vz, double wx, double wy, double wz,
+		float r, float g, float b, float a) {
+		double[] p = new double[24];
+		int i = 0;
+		for (int sx = -1; sx <= 1; sx += 2) {
+			for (int sy = -1; sy <= 1; sy += 2) {
+				for (int sz = -1; sz <= 1; sz += 2) {
+					p[i++] = cx + sx * ux + sy * vx + sz * wx;
+					p[i++] = cy + sx * uy + sy * vy + sz * wy;
+					p[i++] = cz + sx * uz + sy * vz + sz * wz;
+				}
+			}
+		}
+		// Corner index bits: ix * 4 + iy * 2 + iz.
+		addFace(consumer, matrix, p, 0, 1, 3, 2, r, g, b, a);
+		addFace(consumer, matrix, p, 4, 5, 7, 6, r, g, b, a);
+		addFace(consumer, matrix, p, 0, 1, 5, 4, r, g, b, a);
+		addFace(consumer, matrix, p, 2, 3, 7, 6, r, g, b, a);
+		addFace(consumer, matrix, p, 0, 2, 6, 4, r, g, b, a);
+		addFace(consumer, matrix, p, 1, 3, 7, 5, r, g, b, a);
+	}
+
+	private static void addFace(VertexConsumer consumer, Matrix4f matrix, double[] p,
+		int a, int b, int c, int d, float r, float g, float bl, float alpha) {
+		addQuad(consumer, matrix,
+			p[a * 3], p[a * 3 + 1], p[a * 3 + 2],
+			p[b * 3], p[b * 3 + 1], p[b * 3 + 2],
+			p[c * 3], p[c * 3 + 1], p[c * 3 + 2],
+			p[d * 3], p[d * 3 + 1], p[d * 3 + 2],
+			r, g, bl, alpha);
+	}
+
+	private static void addQuad(VertexConsumer consumer, Matrix4f matrix,
+		double x1, double y1, double z1,
+		double x2, double y2, double z2,
+		double x3, double y3, double z3,
+		double x4, double y4, double z4,
+		float r, float g, float b, float a) {
+		consumer.addVertex(matrix, (float) x1, (float) y1, (float) z1).setColor(r, g, b, a);
+		consumer.addVertex(matrix, (float) x2, (float) y2, (float) z2).setColor(r, g, b, a);
+		consumer.addVertex(matrix, (float) x3, (float) y3, (float) z3).setColor(r, g, b, a);
+		consumer.addVertex(matrix, (float) x4, (float) y4, (float) z4).setColor(r, g, b, a);
 	}
 }

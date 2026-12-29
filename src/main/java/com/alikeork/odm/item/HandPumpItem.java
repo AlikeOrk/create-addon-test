@@ -10,7 +10,6 @@ import com.alikeork.odm.registry.OdmSounds;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
@@ -64,8 +63,7 @@ public class HandPumpItem extends Item {
 
 			GasCanisterItem.setGas(canister, GasRules.pump(gas, capacity, OdmConfig.PUMP_PER_USE.get()), capacity);
 			stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
-			level.playSound(null, player.getX(), player.getY(), player.getZ(), OdmSounds.PUMP.get(),
-				SoundSource.PLAYERS, 0.7F, 1.0F);
+			OdmSounds.playInFront(level, player, OdmSounds.PUMP.get(), 0.7F, 1.0F);
 		}
 		return stack;
 	}

@@ -46,6 +46,7 @@ public final class OdmRuLangProvider extends LanguageProvider {
 		add(OdmLang.KEY_BOOST_RIGHT, "Импульс вправо (удержание)");
 		add(OdmLang.KEY_REEL, "Подмотка (удержание)");
 		add(OdmLang.KEY_BLADES, "Клинки (удержание)");
+		add(OdmLang.KEY_PAYOUT, "Размотка троса (удержание)");
 		add(OdmLang.KEY_RELEASE_ALL, "Отпустить все крюки");
 	}
 }

@@ -11,7 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -41,7 +40,7 @@ public final class OdmMovementController {
 
 	public static void handleInput(ServerPlayer player, int mask) {
 		int sanitized = mask & (MovementRules.INPUT_FORWARD | MovementRules.INPUT_LEFT | MovementRules.INPUT_RIGHT
-			| MovementRules.INPUT_REEL | MovementRules.INPUT_BLADES);
+			| MovementRules.INPUT_REEL | MovementRules.INPUT_BLADES | MovementRules.INPUT_PAYOUT);
 		OdmMovementState.get(player).setInputMask(sanitized);
 	}
 
@@ -80,7 +79,7 @@ public final class OdmMovementController {
 		double eyeX = player.getX();
 		double eyeY = player.getEyeY();
 		double eyeZ = player.getZ();
-		level.playSound(null, eyeX, eyeY, eyeZ, OdmSounds.LAUNCH.get(), SoundSource.PLAYERS, 0.75F, 1.0F);
+		OdmSounds.playInFront(level, player, OdmSounds.LAUNCH.get(), 0.8F, 1.0F);
 		if (level instanceof ServerLevel serverLevel)
 			serverLevel.sendParticles(ParticleTypes.CLOUD, eyeX, eyeY - 0.5, eyeZ, 3, 0.12, 0.1, 0.12, 0.02);
 		double range = OdmConfig.HOOK_RANGE.get();
@@ -109,7 +108,7 @@ public final class OdmMovementController {
 		double dz = hitPoint.z - centerZ;
 		double ropeLength = MovementRules.initialRopeLength(Math.sqrt(dx * dx + dy * dy + dz * dz),
 			OdmConfig.MIN_ROPE_LENGTH.get());
-		state.setHook(side, new HookAnchor(level.dimension(), blockPos, hitPoint, ropeLength));
+		state.setHook(side, new HookAnchor(level.dimension(), blockPos, hitPoint, ropeLength, hit.getDirection()));
 	}
 
 	private static void releaseAll(ServerPlayer player) {
@@ -124,6 +123,7 @@ public final class OdmMovementController {
 	 */
 	public static void tick(ServerPlayer player) {
 		OdmMovementState state = OdmMovementState.get(player);
+		state.updateTrackedSpeed(player.getX(), player.getY(), player.getZ());
 		state.pruneBladeCooldowns(player.tickCount);
 
 		if (player.isSpectator() || player.isDeadOrDying()) {
@@ -218,9 +218,9 @@ public final class OdmMovementController {
 		if (boosting) {
 			int cooldown = state.getBoostSoundCooldown();
 			if (cooldown <= 0) {
-				player.level().playSound(null, centerX, centerY, centerZ, OdmSounds.BOOST.get(), SoundSource.PLAYERS,
-					0.4F, 1.1F);
-				cooldown = 7;
+				OdmSounds.playInFront(player.level(), player, OdmSounds.BOOST.get(), 0.55F,
+					0.94F + player.getRandom().nextFloat() * 0.12F);
+				cooldown = 45;
 			}
 			state.setBoostSoundCooldown(cooldown - 1);
 		} else {
@@ -232,6 +232,9 @@ public final class OdmMovementController {
 		double maxPull = OdmConfig.ROPE_MAX_PULL.get();
 		double speed = OdmConfig.REEL_RETRACT_SPEED.get();
 		double minimum = OdmConfig.MIN_ROPE_LENGTH.get();
+		double payoutSpeed = OdmConfig.PAYOUT_SPEED.get();
+		double maxRope = Math.max(minimum, OdmConfig.HOOK_BREAK_DISTANCE.get());
+		boolean payout = state.isPayoutHeld() && !reel;
 		HookAnchor first = left != null ? left : right;
 		Vec3 a = first.hitPoint();
 		double ax = a.x - centerX, ay = a.y - centerY, az = a.z - centerZ;
@@ -247,6 +250,13 @@ public final class OdmMovementController {
 				state.setHook(HookSide.RIGHT, right.withRopeLength(nextB));
 				MovementRules.reelPair(vx, vy, vz, ax, ay, az, nextA, bx, by, bz, nextB,
 					OdmConfig.REEL_ACCELERATION.get(), stiffness, maxPull, velocity);
+			} else if (payout) {
+				double nextA = MovementRules.payoutRope(la, payoutSpeed, maxRope);
+				double nextB = MovementRules.payoutRope(lb, payoutSpeed, maxRope);
+				state.setHook(HookSide.LEFT, left.withRopeLength(nextA));
+				state.setHook(HookSide.RIGHT, right.withRopeLength(nextB));
+				MovementRules.applyPair(vx, vy, vz, ax, ay, az, nextA, bx, by, bz, nextB, stiffness, maxPull,
+					velocity);
 			} else {
 				MovementRules.applyPair(vx, vy, vz, ax, ay, az, la, bx, by, bz, lb, stiffness, maxPull, velocity);
 			}
@@ -262,6 +272,9 @@ public final class OdmMovementController {
 					vy += ay * scale;
 					vz += az * scale;
 				}
+			} else if (payout) {
+				length = MovementRules.payoutRope(length, payoutSpeed, maxRope);
+				state.setHook(left != null ? HookSide.LEFT : HookSide.RIGHT, first.withRopeLength(length));
 			}
 			MovementRules.applyRope(vx, vy, vz, ax, ay, az, length, stiffness, maxPull, velocity);
 		}

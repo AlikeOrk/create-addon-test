@@ -102,6 +102,14 @@ class MovementRulesTest {
 	}
 
 	@Test
+	void payoutLengthensRopeSlowlyAndStopsAtCap() {
+		assertEquals(10.06, MovementRules.payoutRope(10.0, 0.06, 40.0), EPS);
+		assertEquals(40.0, MovementRules.payoutRope(39.98, 0.06, 40.0), EPS);
+		assertEquals(10.0, MovementRules.payoutRope(10.0, -1.0, 40.0), EPS);
+		assertEquals(0.0, MovementRules.payoutRope(-5.0, 0.06, 40.0), 0.06 + EPS);
+	}
+
+	@Test
 	void pairSplitsRetractionAndKeepsMidpointReachable() {
 		assertEquals(9.9, MovementRules.reelLength(10, 20, 0.3, 1.5, 6), EPS);
 		assertEquals(19.8, MovementRules.reelLength(20, 10, 0.3, 1.5, 6), EPS);
@@ -141,8 +149,10 @@ class MovementRulesTest {
 	@Test
 	void inputMaskBitsAreDistinct() {
 		int all = MovementRules.INPUT_FORWARD | MovementRules.INPUT_LEFT | MovementRules.INPUT_RIGHT
-			| MovementRules.INPUT_REEL | MovementRules.INPUT_BLADES;
-		assertEquals(31, all);
+			| MovementRules.INPUT_REEL | MovementRules.INPUT_BLADES | MovementRules.INPUT_PAYOUT;
+		assertEquals(63, all);
+		assertTrue(MovementRules.hasInput(MovementRules.INPUT_PAYOUT, MovementRules.INPUT_PAYOUT));
+		assertFalse(MovementRules.hasInput(MovementRules.INPUT_REEL, MovementRules.INPUT_PAYOUT));
 		assertTrue(MovementRules.hasInput(MovementRules.INPUT_BLADES | MovementRules.INPUT_FORWARD,
 			MovementRules.INPUT_BLADES));
 		assertFalse(MovementRules.hasInput(MovementRules.INPUT_LEFT, MovementRules.INPUT_RIGHT));

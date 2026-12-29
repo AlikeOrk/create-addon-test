@@ -27,6 +27,11 @@ public final class OdmMovementState {
 	private final int[] lastVisual = {-1, 0, 0, 0, 0, 0, 0, 0, 0};
 	private boolean bladeSoundPlayed;
 	private int boostSoundCooldown;
+	private boolean hasTrackedPosition;
+	private double lastX;
+	private double lastY;
+	private double lastZ;
+	private double trackedSpeedSqr;
 
 	public static OdmMovementState get(Player player) {
 		return player.getData(OdmAttachments.MOVEMENT_STATE.get());
@@ -88,6 +93,10 @@ public final class OdmMovementState {
 		return MovementRules.hasInput(inputMask, MovementRules.INPUT_BLADES);
 	}
 
+	public boolean isPayoutHeld() {
+		return MovementRules.hasInput(inputMask, MovementRules.INPUT_PAYOUT);
+	}
+
 	public boolean isBladeReady(int entityId, int currentTick) {
 		Integer readyAt = bladeCooldowns.get(entityId);
 		return readyAt == null || currentTick >= readyAt;
@@ -125,6 +134,32 @@ public final class OdmMovementState {
 		lastHudGas = -1;
 		lastHudBlades = -1;
 		lastVisual[0] = -1;
+		hasTrackedPosition = false;
+		trackedSpeedSqr = 0.0;
+	}
+
+	/**
+	 * Tracks the player's actual server-side movement per tick. Teleports (over 10 blocks in one tick)
+	 * are ignored so they cannot look like flight speed.
+	 */
+	public void updateTrackedSpeed(double x, double y, double z) {
+		if (hasTrackedPosition) {
+			double dx = x - lastX;
+			double dy = y - lastY;
+			double dz = z - lastZ;
+			double sqr = dx * dx + dy * dy + dz * dz;
+			trackedSpeedSqr = sqr > 100.0 ? 0.0 : sqr;
+		} else {
+			hasTrackedPosition = true;
+			trackedSpeedSqr = 0.0;
+		}
+		lastX = x;
+		lastY = y;
+		lastZ = z;
+	}
+
+	public double getTrackedSpeedSqr() {
+		return trackedSpeedSqr;
 	}
 
 	public boolean visualChanged(int flags, int lx, int ly, int lz, int llen, int rx, int ry, int rz, int rlen) {

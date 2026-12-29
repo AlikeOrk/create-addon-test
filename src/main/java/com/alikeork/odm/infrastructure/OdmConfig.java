@@ -21,6 +21,7 @@ public final class OdmConfig {
 	public static final ModConfigSpec.DoubleValue ROPE_STIFFNESS;
 	public static final ModConfigSpec.DoubleValue ROPE_MAX_PULL;
 	public static final ModConfigSpec.DoubleValue MIN_ROPE_LENGTH;
+	public static final ModConfigSpec.DoubleValue PAYOUT_SPEED;
 
 	public static final ModConfigSpec.IntValue GAS_CAPACITY;
 	public static final ModConfigSpec.IntValue PUMP_PER_USE;
@@ -33,6 +34,9 @@ public final class OdmConfig {
 
 	public static final ModConfigSpec.DoubleValue BLADE_DAMAGE;
 	public static final ModConfigSpec.DoubleValue BLADE_REACH;
+	public static final ModConfigSpec.DoubleValue BLADE_MIN_ATTACK_SPEED;
+	public static final ModConfigSpec.DoubleValue BLADE_BLOCK_BREAK_SPEED;
+	public static final ModConfigSpec.DoubleValue BLADE_BREAK_MAX_HARDNESS;
 	public static final ModConfigSpec.DoubleValue BLADE_HIT_MARGIN;
 	public static final ModConfigSpec.DoubleValue BLADE_SEARCH_MARGIN;
 	public static final ModConfigSpec.IntValue BLADE_COOLDOWN_TICKS;
@@ -80,6 +84,9 @@ public final class OdmConfig {
 		MIN_ROPE_LENGTH = builder
 			.comment("Shortest allowed rope length in blocks for both firing and reeling.")
 			.defineInRange("minRopeLength", 1.5, 0.5, 10.0);
+		PAYOUT_SPEED = builder
+			.comment("Blocks of rope let out per tick while the payout key is held. Payout costs no gas.")
+			.defineInRange("payoutSpeed", 0.06, 0.01, 1.0);
 		builder.pop();
 
 		builder.push("gas");
@@ -111,6 +118,15 @@ public final class OdmConfig {
 		BLADE_REACH = builder
 			.comment("How far in front of the player blades can hit, in blocks.")
 			.defineInRange("bladeReach", 3.0, 0.5, 8.0);
+		BLADE_MIN_ATTACK_SPEED = builder
+			.comment("Minimum airborne player speed in blocks/tick required for blades to deal damage.")
+			.defineInRange("minAttackSpeed", 0.6, 0.0, 5.0);
+		BLADE_BLOCK_BREAK_SPEED = builder
+			.comment("Minimum airborne player speed in blocks/tick required for blades to break blocks.")
+			.defineInRange("blockBreakSpeed", 1.5, 0.0, 5.0);
+		BLADE_BREAK_MAX_HARDNESS = builder
+			.comment("Maximum block hardness blades may break at high speed (obsidian has hardness 50).")
+			.defineInRange("breakMaxHardness", 10.0, 0.0, 100.0);
 		BLADE_HIT_MARGIN = builder
 			.comment("Extra hitbox margin in blocks added to blade targets.")
 			.defineInRange("hitMargin", 0.25, 0.0, 2.0);

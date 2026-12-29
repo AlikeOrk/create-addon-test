@@ -4,6 +4,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.alikeork.odm.OdmMod;
 
+import net.minecraft.core.Direction;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -11,11 +12,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Server to client visual snapshot of one player's hooks, rope lengths and blade pose.
+ * Server to client visual snapshot of one player's hooks, rope lengths, surface faces and blade pose.
  * Sent only when something changes, plus when another player starts tracking the owner.
  */
 public record OdmVisualPayload(int entityId, int flags, @Nullable Vec3 leftPoint, double leftLength,
-	@Nullable Vec3 rightPoint, double rightLength) implements CustomPacketPayload {
+	@Nullable Direction leftFace, @Nullable Vec3 rightPoint, double rightLength,
+	@Nullable Direction rightFace) implements CustomPacketPayload {
 	public static final int FLAG_LEFT = 1;
 	public static final int FLAG_RIGHT = 2;
 	public static final int FLAG_BLADES = 4;
@@ -37,10 +39,12 @@ public record OdmVisualPayload(int entityId, int flags, @Nullable Vec3 leftPoint
 		if ((flags & FLAG_LEFT) != 0) {
 			buffer.writeVec3(leftPoint != null ? leftPoint : Vec3.ZERO);
 			buffer.writeDouble(leftLength);
+			buffer.writeByte(leftFace != null ? leftFace.get3DDataValue() : 0);
 		}
 		if ((flags & FLAG_RIGHT) != 0) {
 			buffer.writeVec3(rightPoint != null ? rightPoint : Vec3.ZERO);
 			buffer.writeDouble(rightLength);
+			buffer.writeByte(rightFace != null ? rightFace.get3DDataValue() : 0);
 		}
 	}
 
@@ -49,16 +53,21 @@ public record OdmVisualPayload(int entityId, int flags, @Nullable Vec3 leftPoint
 		int flags = buffer.readVarInt();
 		Vec3 leftPoint = null;
 		double leftLength = 0.0;
+		Direction leftFace = null;
 		if ((flags & FLAG_LEFT) != 0) {
 			leftPoint = buffer.readVec3();
 			leftLength = buffer.readDouble();
+			leftFace = Direction.from3DDataValue(buffer.readUnsignedByte());
 		}
 		Vec3 rightPoint = null;
 		double rightLength = 0.0;
+		Direction rightFace = null;
 		if ((flags & FLAG_RIGHT) != 0) {
 			rightPoint = buffer.readVec3();
 			rightLength = buffer.readDouble();
+			rightFace = Direction.from3DDataValue(buffer.readUnsignedByte());
 		}
-		return new OdmVisualPayload(entityId, flags, leftPoint, leftLength, rightPoint, rightLength);
+		return new OdmVisualPayload(entityId, flags, leftPoint, leftLength, leftFace, rightPoint, rightLength,
+			rightFace);
 	}
 }

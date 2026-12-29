@@ -1,6 +1,9 @@
 {
   "launch": {"subtitle": "subtitles.odm.launch", "sounds": ["odm:launch"]},
-  "boost": {"subtitle": "subtitles.odm.boost", "sounds": ["odm:boost"]},
+  "boost": {
+    "subtitle": "subtitles.odm.boost",
+    "sounds": ["odm:boost_1", "odm:boost_2", "odm:boost_3"]
+  },
   "draw": {"subtitle": "subtitles.odm.draw", "sounds": ["odm:draw"]},
   "pump": {"subtitle": "subtitles.odm.pump", "sounds": ["odm:pump"]}
 }

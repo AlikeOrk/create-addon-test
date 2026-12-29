@@ -10,6 +10,7 @@ public final class MovementRules {
 	public static final int INPUT_RIGHT = 4;
 	public static final int INPUT_REEL = 8;
 	public static final int INPUT_BLADES = 16;
+	public static final int INPUT_PAYOUT = 32;
 
 	private MovementRules() {
 	}
@@ -46,6 +47,10 @@ public final class MovementRules {
 
 	public static double shortenRope(double ropeLength, double retractSpeed, double minRopeLength) {
 		return Math.max(Math.max(0.0, minRopeLength), ropeLength - Math.max(0.0, retractSpeed));
+	}
+
+	public static double payoutRope(double ropeLength, double payoutSpeed, double maxRopeLength) {
+		return Math.min(Math.max(0.0, maxRopeLength), Math.max(0.0, ropeLength) + Math.max(0.0, payoutSpeed));
 	}
 
 	/** Share a single winch budget. Neither rope may prevent reaching the midpoint. */

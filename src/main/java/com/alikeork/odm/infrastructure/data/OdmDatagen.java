@@ -35,6 +35,7 @@ public final class OdmDatagen {
 			provider.add(OdmLang.KEY_BOOST_RIGHT, "Right boost (hold)");
 			provider.add(OdmLang.KEY_REEL, "Reel in (hold)");
 			provider.add(OdmLang.KEY_BLADES, "Blades (hold)");
+			provider.add(OdmLang.KEY_PAYOUT, "Let out rope (hold)");
 			provider.add(OdmLang.KEY_RELEASE_ALL, "Release all hooks");
 			provider.add(OdmLang.curioSlotKey(OdmSlots.BELT_CHEST), "Chest Harness");
 			provider.add(OdmLang.curioSlotKey(OdmSlots.BELT_WAIST), "Waist Belt");
