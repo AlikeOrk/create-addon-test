@@ -232,6 +232,8 @@ public final class OdmClientSetup {
 				InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_LEFT_SHIFT));
 			minecraft.options.setKey(KEY_REEL, InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_SPACE));
 			minecraft.options.save();
+			// Rebuild NeoForge's key lookup so keyboard events reach the renamed bindings this session.
+			KeyMapping.resetMapping();
 		}
 	}
 
