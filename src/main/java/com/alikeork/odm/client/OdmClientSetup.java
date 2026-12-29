@@ -16,7 +16,11 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.model.geom.EntityModelSet;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -24,6 +28,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -66,6 +71,8 @@ public final class OdmClientSetup {
 		modEventBus.addListener(OdmClientSetup::onRegisterKeyMappings);
 		modEventBus.addListener(OdmClientSetup::onRegisterGuiLayers);
 		modEventBus.addListener(OdmClientSetup::onClientSetup);
+		modEventBus.addListener(OdmClientSetup::onRegisterLayerDefinitions);
+		modEventBus.addListener(OdmClientSetup::onAddEntityLayers);
 		NeoForge.EVENT_BUS.addListener(OdmClientSetup::onClientTick);
 		NeoForge.EVENT_BUS.addListener(OdmClientSetup::onInteractionKey);
 		NeoForge.EVENT_BUS.addListener(OdmClientVisuals::onRenderLevel);
@@ -99,6 +106,22 @@ public final class OdmClientSetup {
 	private static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
 		event.registerAbove(VanillaGuiLayers.HOTBAR,
 			ResourceLocation.fromNamespaceAndPath(OdmMod.ID, "hud"), OdmHudOverlay.LAYER);
+	}
+
+	private static void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
+		event.registerLayerDefinition(OdmGearLayer.OVERLAY_LAYER, OdmGearLayer::createOverlayLayer);
+		event.registerLayerDefinition(OdmGearLayer.GEAR_LAYER, OdmGearLayer::createGearLayer);
+	}
+
+	private static void onAddEntityLayers(EntityRenderersEvent.AddLayers event) {
+		EntityModelSet models = event.getEntityModels();
+		ModelPart overlayRoot = models.bakeLayer(OdmGearLayer.OVERLAY_LAYER);
+		ModelPart gearRoot = models.bakeLayer(OdmGearLayer.GEAR_LAYER);
+		for (PlayerSkin.Model skin : event.getSkins()) {
+			PlayerRenderer renderer = event.getSkin(skin);
+			if (renderer != null)
+				renderer.addLayer(new OdmGearLayer(renderer, overlayRoot, gearRoot));
+		}
 	}
 
 	/**

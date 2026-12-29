@@ -12,7 +12,29 @@ import top.theillusivec4.curios.api.CuriosApi;
  * Reads the ODM loadout: harness pieces from Curios slots, handles from hands and blades from the inventory.
  */
 public final class OdmEquipment {
+	public static final int WORN_CHEST = 1;
+	public static final int WORN_WAIST = 2;
+	public static final int WORN_LEGS = 4;
+	public static final int WORN_GEAR = 8;
+	public static final int WORN_ALL = WORN_CHEST | WORN_WAIST | WORN_LEGS | WORN_GEAR;
+
 	private OdmEquipment() {
+	}
+
+	/**
+	 * Reads the four Curios slots once and returns which worn gear pieces are present.
+	 */
+	public static int getWornMask(Player player) {
+		int mask = 0;
+		if (wearing(player, OdmSlots.BELT_CHEST, OdmItems.CHEST_HARNESS.get()))
+			mask |= WORN_CHEST;
+		if (wearing(player, OdmSlots.BELT_WAIST, OdmItems.WAIST_BELT.get()))
+			mask |= WORN_WAIST;
+		if (wearing(player, OdmSlots.BELT_LEGS, OdmItems.LEG_STRAPS.get()))
+			mask |= WORN_LEGS;
+		if (wearing(player, OdmSlots.GEAR, OdmItems.GEAR.get()))
+			mask |= WORN_GEAR;
+		return mask;
 	}
 
 	public static ItemStack getCurioStack(Player player, String slot) {
@@ -60,21 +82,15 @@ public final class OdmEquipment {
 	}
 
 	public static boolean hasFullSet(Player player) {
-		return hasChestHarness(player)
-			&& hasWaistBelt(player)
-			&& hasLegStraps(player)
-			&& hasGear(player)
-			&& hasLeftHandle(player)
-			&& hasRightHandle(player);
+		return hasFullSet(getWornMask(player), player);
+	}
+
+	public static boolean hasFullSet(int wornMask, Player player) {
+		return (wornMask & WORN_ALL) == WORN_ALL && hasLeftHandle(player) && hasRightHandle(player);
 	}
 
 	public static boolean hasAnyEquipment(Player player) {
-		return hasChestHarness(player)
-			|| hasWaistBelt(player)
-			|| hasLegStraps(player)
-			|| hasGear(player)
-			|| hasLeftHandle(player)
-			|| hasRightHandle(player);
+		return getWornMask(player) != 0 || hasLeftHandle(player) || hasRightHandle(player);
 	}
 
 	public static int getStoredGas(Player player) {

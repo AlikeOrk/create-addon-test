@@ -31,7 +31,7 @@ import net.neoforged.neoforge.client.event.RenderPlayerEvent;
  * Also answers the drawn-handle item model predicate for any player.
  */
 public final class OdmClientVisuals {
-	private record Visual(boolean blades, @Nullable Vec3 leftPoint, @Nullable Direction leftFace,
+	private record Visual(int flags, @Nullable Vec3 leftPoint, @Nullable Direction leftFace,
 		@Nullable Vec3 rightPoint, @Nullable Direction rightFace) {
 	}
 
@@ -52,8 +52,7 @@ public final class OdmClientVisuals {
 		Direction leftFace = left != null && payload.leftFace() != null ? payload.leftFace() : Direction.UP;
 		Vec3 right = (flags & OdmVisualPayload.FLAG_RIGHT) != 0 ? payload.rightPoint() : null;
 		Direction rightFace = right != null && payload.rightFace() != null ? payload.rightFace() : Direction.UP;
-		VISUALS.put(payload.entityId(),
-			new Visual((flags & OdmVisualPayload.FLAG_BLADES) != 0, left, leftFace, right, rightFace));
+		VISUALS.put(payload.entityId(), new Visual(flags, left, leftFace, right, rightFace));
 	}
 
 	public static void clear() {
@@ -78,7 +77,17 @@ public final class OdmClientVisuals {
 		if (entity == Minecraft.getInstance().player)
 			return OdmClientState.holdingBlades();
 		Visual visual = VISUALS.get(entity.getId());
-		return visual != null && visual.blades();
+		return visual != null && (visual.flags() & OdmVisualPayload.FLAG_BLADES) != 0;
+	}
+
+	public static int equipmentFlags(Entity entity) {
+		if (!(entity instanceof AbstractClientPlayer))
+			return 0;
+		Visual visual = VISUALS.get(entity.getId());
+		if (visual == null)
+			return 0;
+		return visual.flags() & (OdmVisualPayload.FLAG_CHEST | OdmVisualPayload.FLAG_WAIST
+			| OdmVisualPayload.FLAG_LEGS | OdmVisualPayload.FLAG_GEAR);
 	}
 
 	public static void onRenderPlayer(RenderPlayerEvent.Pre event) {
@@ -121,21 +130,25 @@ public final class OdmClientVisuals {
 			double py = Mth.lerp(partial, player.yo, player.getY());
 			double pz = Mth.lerp(partial, player.zo, player.getZ());
 			double yaw = Math.toRadians(player.getPreciseBodyRotation(partial));
+			// Unit vector pointing to the player's right side.
 			double rightX = -Math.cos(yaw);
 			double rightZ = -Math.sin(yaw);
-			double handY = py + player.getBbHeight() * 0.78;
+			double pelvisY = py + player.getBbHeight() * 0.52;
+			double lateral = 0.24;
 			if (consumer == null) {
 				poseStack.pushPose();
 				poseStack.translate(-camera.x, -camera.y, -camera.z);
 				consumer = buffers.getBuffer(RenderType.debugQuads());
 				matrix = poseStack.last().pose();
 			}
+			// Left hook rope leaves the left pelvis edge (opposite of the right vector).
 			if (visual.leftPoint() != null)
-				drawHookAndRope(consumer, matrix, px + rightX * 0.27, handY, pz + rightZ * 0.27, visual.leftPoint(),
-					visual.leftFace() != null ? visual.leftFace() : Direction.UP, camera);
+				drawHookAndRope(consumer, matrix, px - rightX * lateral, pelvisY, pz - rightZ * lateral,
+					visual.leftPoint(), visual.leftFace() != null ? visual.leftFace() : Direction.UP, camera);
+			// Right hook rope leaves the right pelvis edge.
 			if (visual.rightPoint() != null)
-				drawHookAndRope(consumer, matrix, px - rightX * 0.27, handY, pz - rightZ * 0.27, visual.rightPoint(),
-					visual.rightFace() != null ? visual.rightFace() : Direction.UP, camera);
+				drawHookAndRope(consumer, matrix, px + rightX * lateral, pelvisY, pz + rightZ * lateral,
+					visual.rightPoint(), visual.rightFace() != null ? visual.rightFace() : Direction.UP, camera);
 		}
 		if (consumer != null) {
 			buffers.endBatch(RenderType.debugQuads());

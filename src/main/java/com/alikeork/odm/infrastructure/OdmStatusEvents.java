@@ -27,8 +27,10 @@ public final class OdmStatusEvents {
 
 	public static void sync(ServerPlayer player, boolean force) {
 		OdmMovementState state = OdmMovementState.get(player);
-		boolean fullSet = OdmEquipment.hasFullSet(player);
-		boolean anyEquipment = OdmEquipment.hasAnyEquipment(player);
+		int wornMask = OdmEquipment.getWornMask(player);
+		boolean fullSet = OdmEquipment.hasFullSet(wornMask, player);
+		boolean anyEquipment = wornMask != 0 || OdmEquipment.hasLeftHandle(player)
+			|| OdmEquipment.hasRightHandle(player);
 		int capacity = OdmConfig.GAS_CAPACITY.get();
 		int gas = GasRules.clamp(OdmEquipment.getStoredGas(player), capacity);
 		int blades = OdmEquipment.countBlades(player);
@@ -43,7 +45,7 @@ public final class OdmStatusEvents {
 			PacketDistributor.sendToPlayer(player,
 				new OdmHudPayload(flags, gas, blades, capacity, OdmConfig.PUMP_PER_USE.get()));
 		}
-		syncVisual(player, state, holdingBlades, force);
+		syncVisual(player, state, holdingBlades, wornMask, force);
 	}
 
 	/**
@@ -51,16 +53,16 @@ public final class OdmStatusEvents {
 	 */
 	public static void sendVisualTo(ServerPlayer target, ServerPlayer viewer) {
 		OdmMovementState state = OdmMovementState.get(target);
-		boolean holdingBlades = OdmEquipment.hasFullSet(target) && state.isBladesHeld();
-		PacketDistributor.sendToPlayer(viewer, buildVisual(target, state, holdingBlades, false));
+		int wornMask = OdmEquipment.getWornMask(target);
+		boolean holdingBlades = OdmEquipment.hasFullSet(wornMask, target) && state.isBladesHeld();
+		PacketDistributor.sendToPlayer(viewer, buildVisual(target, state, holdingBlades, wornMask, false));
 	}
 
-	private static void syncVisual(ServerPlayer player, OdmMovementState state, boolean holdingBlades, boolean force) {
+	private static void syncVisual(ServerPlayer player, OdmMovementState state, boolean holdingBlades, int wornMask,
+		boolean force) {
 		HookAnchor left = state.getHook(HookSide.LEFT);
 		HookAnchor right = state.getHook(HookSide.RIGHT);
-		int flags = (left != null ? OdmVisualPayload.FLAG_LEFT : 0)
-			| (right != null ? OdmVisualPayload.FLAG_RIGHT : 0)
-			| (holdingBlades ? OdmVisualPayload.FLAG_BLADES : 0);
+		int flags = makeVisualFlags(left != null, right != null, holdingBlades, wornMask);
 		Vec3 leftPoint = left != null ? left.hitPoint() : null;
 		Vec3 rightPoint = right != null ? right.hitPoint() : null;
 		int lx = quantize(leftPoint != null ? leftPoint.x : 0.0);
@@ -79,16 +81,14 @@ public final class OdmStatusEvents {
 
 		state.acceptVisual(snapshotFlags, lx, ly, lz, llen, rx, ry, rz, rlen);
 		PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
-			buildVisual(player, state, holdingBlades, true));
+			buildVisual(player, state, holdingBlades, wornMask, true));
 	}
 
 	private static OdmVisualPayload buildVisual(ServerPlayer player, OdmMovementState state, boolean holdingBlades,
-		boolean quantizeLengths) {
+		int wornMask, boolean quantizeLengths) {
 		HookAnchor left = state.getHook(HookSide.LEFT);
 		HookAnchor right = state.getHook(HookSide.RIGHT);
-		int flags = (left != null ? OdmVisualPayload.FLAG_LEFT : 0)
-			| (right != null ? OdmVisualPayload.FLAG_RIGHT : 0)
-			| (holdingBlades ? OdmVisualPayload.FLAG_BLADES : 0);
+		int flags = makeVisualFlags(left != null, right != null, holdingBlades, wornMask);
 		double leftLength = left != null ? left.ropeLength() : 0.0;
 		double rightLength = right != null ? right.ropeLength() : 0.0;
 		if (quantizeLengths) {
@@ -98,6 +98,21 @@ public final class OdmStatusEvents {
 		return new OdmVisualPayload(player.getId(), flags, left != null ? left.hitPoint() : null, leftLength,
 			left != null ? left.face() : null, right != null ? right.hitPoint() : null, rightLength,
 			right != null ? right.face() : null);
+	}
+
+	private static int makeVisualFlags(boolean leftHooked, boolean rightHooked, boolean holdingBlades, int wornMask) {
+		int flags = (leftHooked ? OdmVisualPayload.FLAG_LEFT : 0)
+			| (rightHooked ? OdmVisualPayload.FLAG_RIGHT : 0)
+			| (holdingBlades ? OdmVisualPayload.FLAG_BLADES : 0);
+		if ((wornMask & OdmEquipment.WORN_CHEST) != 0)
+			flags |= OdmVisualPayload.FLAG_CHEST;
+		if ((wornMask & OdmEquipment.WORN_WAIST) != 0)
+			flags |= OdmVisualPayload.FLAG_WAIST;
+		if ((wornMask & OdmEquipment.WORN_LEGS) != 0)
+			flags |= OdmVisualPayload.FLAG_LEGS;
+		if ((wornMask & OdmEquipment.WORN_GEAR) != 0)
+			flags |= OdmVisualPayload.FLAG_GEAR;
+		return flags;
 	}
 
 	private static int quantize(double value) {

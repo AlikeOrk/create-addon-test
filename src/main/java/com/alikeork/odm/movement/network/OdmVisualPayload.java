@@ -21,6 +21,10 @@ public record OdmVisualPayload(int entityId, int flags, @Nullable Vec3 leftPoint
 	public static final int FLAG_LEFT = 1;
 	public static final int FLAG_RIGHT = 2;
 	public static final int FLAG_BLADES = 4;
+	public static final int FLAG_CHEST = 8;
+	public static final int FLAG_WAIST = 16;
+	public static final int FLAG_LEGS = 32;
+	public static final int FLAG_GEAR = 64;
 
 	public static final Type<OdmVisualPayload> TYPE =
 		new Type<>(ResourceLocation.fromNamespaceAndPath(OdmMod.ID, "visual_state"));
