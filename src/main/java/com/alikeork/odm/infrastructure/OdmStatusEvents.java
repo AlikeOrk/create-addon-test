@@ -1,32 +1,42 @@
 package com.alikeork.odm.infrastructure;
 
-import com.alikeork.odm.OdmLang;
 import com.alikeork.odm.accessory.OdmEquipment;
-import com.alikeork.odm.item.GasRules;
+import com.alikeork.odm.movement.HookSide;
+import com.alikeork.odm.movement.OdmMovementState;
+import com.alikeork.odm.movement.network.OdmHudPayload;
 
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
+/**
+ * Sends the HUD snapshot to the owning client when it changes (and periodically as a resync).
+ */
 public final class OdmStatusEvents {
-	private static final int UPDATE_INTERVAL_TICKS = 20;
+	private static final int PERIODIC_RESYNC_TICKS = 20;
 
 	private OdmStatusEvents() {
 	}
 
-	public static void onPlayerTick(PlayerTickEvent.Post event) {
-		if (!(event.getEntity() instanceof ServerPlayer player))
-			return;
-		if (player.tickCount % UPDATE_INTERVAL_TICKS != 0)
-			return;
-		if (!OdmEquipment.hasAnyEquipment(player))
-			return;
+	public static void sync(ServerPlayer player) {
+		sync(player, false);
+	}
 
+	public static void sync(ServerPlayer player, boolean force) {
+		OdmMovementState state = OdmMovementState.get(player);
 		boolean fullSet = OdmEquipment.hasFullSet(player);
+		boolean anyEquipment = OdmEquipment.hasAnyEquipment(player);
 		int gas = OdmEquipment.getStoredGas(player);
 		int blades = OdmEquipment.countBlades(player);
-		Component setStatus = Component.translatable(fullSet ? OdmLang.HUD_SET_READY : OdmLang.HUD_SET_MISSING);
-		player.displayClientMessage(
-			Component.translatable(OdmLang.HUD_STATUS, setStatus, gas, GasRules.CAPACITY, blades), true);
+		boolean holdingBlades = fullSet && state.isBladesHeld();
+		int flags = OdmHudPayload.makeFlags(state.hasHook(HookSide.LEFT), state.hasHook(HookSide.RIGHT), fullSet,
+			holdingBlades, anyEquipment);
+
+		boolean changed = !state.isHudSynced(flags, gas, blades);
+		boolean periodic = player.tickCount % PERIODIC_RESYNC_TICKS == 0;
+		if (!force && !changed && !periodic)
+			return;
+
+		state.markHudSynced(flags, gas, blades);
+		PacketDistributor.sendToPlayer(player, new OdmHudPayload(flags, gas, blades));
 	}
 }

@@ -59,4 +59,16 @@ class GasRulesTest {
 		assertFalse(GasRules.isFull(0));
 		assertTrue(GasRules.canPump(0));
 	}
+
+	@Test
+	void spendingChecksAffordabilityBeforeDeduction() {
+		assertTrue(GasRules.canSpend(15, 15));
+		assertTrue(GasRules.canSpend(15, 0));
+		assertFalse(GasRules.canSpend(14, 15));
+		assertFalse(GasRules.canSpend(100, -1));
+		assertEquals(85, GasRules.spend(100, 15));
+		assertEquals(0, GasRules.spend(15, 15));
+		assertEquals(0, GasRules.spend(14, 15));
+		assertEquals(0, GasRules.spend(100, 500));
+	}
 }

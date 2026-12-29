@@ -1,0 +1,259 @@
+package com.alikeork.odm.movement;
+
+import com.alikeork.odm.accessory.OdmEquipment;
+import com.alikeork.odm.infrastructure.OdmConfig;
+import com.alikeork.odm.item.GasCanisterItem;
+import com.alikeork.odm.item.GasRules;
+import com.alikeork.odm.movement.network.HookActionPayload;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Server-side authority for hook anchors, gas spending, flight forces and fall grace.
+ */
+public final class OdmMovementController {
+	private OdmMovementController() {
+	}
+
+	public static void handleAction(ServerPlayer player, byte action) {
+		switch (action) {
+			case HookActionPayload.TOGGLE_LEFT -> toggleHook(player, HookSide.LEFT);
+			case HookActionPayload.TOGGLE_RIGHT -> toggleHook(player, HookSide.RIGHT);
+			case HookActionPayload.RELEASE_ALL -> releaseAll(player);
+			default -> {
+			}
+		}
+	}
+
+	public static void handleInput(ServerPlayer player, int mask) {
+		int sanitized = mask & (MovementRules.INPUT_FORWARD | MovementRules.INPUT_LEFT | MovementRules.INPUT_RIGHT
+			| MovementRules.INPUT_REEL | MovementRules.INPUT_BLADES);
+		OdmMovementState.get(player).setInputMask(sanitized);
+	}
+
+	public static void reset(ServerPlayer player) {
+		OdmMovementState.get(player).clearAll();
+	}
+
+	private static void toggleHook(ServerPlayer player, HookSide side) {
+		OdmMovementState state = OdmMovementState.get(player);
+		if (player.isSpectator() || player.isDeadOrDying())
+			return;
+
+		if (state.hasHook(side)) {
+			state.setHook(side, null);
+			return;
+		}
+
+		if (!OdmEquipment.hasFullSet(player))
+			return;
+
+		ItemStack canister = OdmEquipment.getGasCanister(player);
+		if (canister.isEmpty())
+			return;
+
+		int shotCost = OdmConfig.HOOK_SHOT_COST.get();
+		int gas = GasCanisterItem.getGas(canister);
+		if (!GasRules.canSpend(gas, shotCost))
+			return;
+
+		// The gas is spent on the attempt even if the raycast misses.
+		if (shouldConsumeResources(player))
+			GasCanisterItem.setGas(canister, GasRules.spend(gas, shotCost));
+
+		Level level = player.level();
+		double range = OdmConfig.HOOK_RANGE.get();
+		Vec3 eye = player.getEyePosition();
+		Vec3 look = player.getViewVector(1.0F);
+		Vec3 end = eye.add(look.scale(range));
+		BlockHitResult hit = level.clip(
+			new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+		if (hit.getType() != HitResult.Type.BLOCK)
+			return;
+
+		BlockPos blockPos = hit.getBlockPos();
+		BlockState blockState = level.getBlockState(blockPos);
+		if (blockState.getCollisionShape(level, blockPos).isEmpty())
+			return;
+
+		Vec3 hitPoint = hit.getLocation();
+		double ropeLength = MovementRules.initialRopeLength(bodyCenter(player).distanceTo(hitPoint));
+		state.setHook(side, new HookAnchor(level.dimension(), blockPos, hitPoint, ropeLength));
+	}
+
+	private static void releaseAll(ServerPlayer player) {
+		OdmMovementState state = OdmMovementState.get(player);
+		state.setHook(HookSide.LEFT, null);
+		state.setHook(HookSide.RIGHT, null);
+	}
+
+	/**
+	 * Runs every server tick after the player tick. Validates anchors, applies inputs, gas costs, rope
+	 * constraints and fall grace. Never touches creative abilities or flight flags.
+	 */
+	public static void tick(ServerPlayer player) {
+		OdmMovementState state = OdmMovementState.get(player);
+		state.pruneBladeCooldowns(player.tickCount);
+
+		if (player.isSpectator() || player.isDeadOrDying()) {
+			if (state.hasAnyHook() || state.getFallGraceTicks() > 0)
+				state.clearRuntime();
+			return;
+		}
+
+		if (!OdmEquipment.hasFullSet(player)) {
+			if (state.hasAnyHook() || state.getFallGraceTicks() > 0)
+				state.clearRuntime();
+			return;
+		}
+
+		ItemStack canister = OdmEquipment.getGasCanister(player);
+		if (canister.isEmpty()) {
+			if (state.hasAnyHook() || state.getFallGraceTicks() > 0)
+				state.clearRuntime();
+			return;
+		}
+
+		validateAnchor(player, state, HookSide.LEFT);
+		validateAnchor(player, state, HookSide.RIGHT);
+
+		boolean hooked = state.hasAnyHook();
+		if (hooked) {
+			state.setFallGraceTicks(OdmConfig.FALL_GRACE_TICKS.get());
+		} else if (state.getFallGraceTicks() > 0) {
+			if (player.onGround())
+				state.setFallGraceTicks(0);
+			else
+				state.setFallGraceTicks(state.getFallGraceTicks() - 1);
+		}
+
+		if (!hooked)
+			return;
+
+		Vec3 center = bodyCenter(player);
+		Vec3 oldVelocity = player.getDeltaMovement();
+		double vx = oldVelocity.x;
+		double vy = oldVelocity.y;
+		double vz = oldVelocity.z;
+
+		int gas = GasCanisterItem.getGas(canister);
+		int spent = 0;
+		Vec3 look = player.getViewVector(1.0F);
+
+		if (state.isForwardHeld()) {
+			int cost = OdmConfig.FORWARD_GAS_PER_TICK.get();
+			if (GasRules.canSpend(gas - spent, cost)) {
+				spent += cost;
+				double accel = OdmConfig.FORWARD_ACCELERATION.get();
+				vx += look.x * accel;
+				vy += look.y * accel;
+				vz += look.z * accel;
+			}
+		}
+
+		int sideDirection = MovementRules.sideDirection(state.isLeftHeld(), state.isRightHeld());
+		if (sideDirection != 0) {
+			int cost = OdmConfig.SIDE_GAS_PER_TICK.get();
+			Vec3 right = new Vec3(-look.z, 0.0, look.x);
+			if (right.lengthSqr() > 1.0E-6 && GasRules.canSpend(gas - spent, cost)) {
+				spent += cost;
+				double accel = sideDirection * OdmConfig.SIDE_ACCELERATION.get();
+				Vec3 rightNorm = right.normalize();
+				vx += rightNorm.x * accel;
+				vy += rightNorm.y * accel;
+				vz += rightNorm.z * accel;
+			}
+		}
+
+		if (state.isReelHeld()) {
+			int cost = OdmConfig.REEL_GAS_PER_TICK.get();
+			if (GasRules.canSpend(gas - spent, cost)) {
+				spent += cost;
+				double retract = OdmConfig.REEL_RETRACT_SPEED.get();
+				double accel = OdmConfig.REEL_ACCELERATION.get();
+				for (HookSide side : HookSide.values()) {
+					HookAnchor anchor = state.getHook(side);
+					if (anchor == null)
+						continue;
+					anchor = anchor.withRopeLength(MovementRules.shortenRope(anchor.ropeLength(), retract));
+					state.setHook(side, anchor);
+					Vec3 toAnchor = anchor.hitPoint().subtract(center);
+					double distance = toAnchor.length();
+					if (distance > 1.0E-4) {
+						vx += toAnchor.x / distance * accel;
+						vy += toAnchor.y / distance * accel;
+						vz += toAnchor.z / distance * accel;
+					}
+				}
+			}
+		}
+
+		if (spent > 0 && shouldConsumeResources(player))
+			GasCanisterItem.setGas(canister, GasRules.spend(gas, spent));
+
+		double stiffness = OdmConfig.ROPE_STIFFNESS.get();
+		double maxPull = OdmConfig.ROPE_MAX_PULL.get();
+		for (HookSide side : HookSide.values()) {
+			HookAnchor anchor = state.getHook(side);
+			if (anchor == null)
+				continue;
+			Vec3 toAnchor = anchor.hitPoint().subtract(center);
+			double[] constrained = MovementRules.applyRope(vx, vy, vz, toAnchor.x, toAnchor.y, toAnchor.z,
+				anchor.ropeLength(), stiffness, maxPull);
+			vx = constrained[0];
+			vy = constrained[1];
+			vz = constrained[2];
+		}
+
+		double[] clamped = MovementRules.clampSpeed(vx, vy, vz, OdmConfig.MAX_SPEED.get());
+		Vec3 newVelocity = new Vec3(clamped[0], clamped[1], clamped[2]);
+		if (newVelocity.distanceToSqr(oldVelocity) > 1.0E-8) {
+			player.setDeltaMovement(newVelocity);
+			// Lets the server tell the client about the new velocity (ClientboundSetEntityMotionPacket).
+			player.hurtMarked = true;
+		}
+	}
+
+	private static void validateAnchor(ServerPlayer player, OdmMovementState state, HookSide side) {
+		HookAnchor anchor = state.getHook(side);
+		if (anchor == null)
+			return;
+
+		Level level = player.level();
+		if (!anchor.isInDimension(level.dimension())) {
+			state.setHook(side, null);
+			return;
+		}
+
+		BlockPos pos = anchor.blockPos();
+		if (!level.isLoaded(pos)) {
+			state.setHook(side, null);
+			return;
+		}
+
+		if (level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
+			state.setHook(side, null);
+			return;
+		}
+
+		double breakDistance = OdmConfig.HOOK_BREAK_DISTANCE.get();
+		if (bodyCenter(player).distanceToSqr(anchor.hitPoint()) > breakDistance * breakDistance)
+			state.setHook(side, null);
+	}
+
+	private static boolean shouldConsumeResources(ServerPlayer player) {
+		return !player.isCreative() || OdmConfig.CREATIVE_CONSUMES_RESOURCES.get();
+	}
+
+	private static Vec3 bodyCenter(ServerPlayer player) {
+		return player.position().add(0.0, player.getBbHeight() * 0.5, 0.0);
+	}
+}

@@ -34,4 +34,12 @@ public final class GasRules {
 	public static boolean canPump(int gas) {
 		return !isFull(gas);
 	}
+
+	public static boolean canSpend(int gas, int cost) {
+		return cost >= 0 && clamp(gas) >= cost;
+	}
+
+	public static int spend(int gas, int cost) {
+		return add(gas, -Math.max(0, cost));
+	}
 }

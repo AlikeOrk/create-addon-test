@@ -94,4 +94,19 @@ public final class OdmEquipment {
 		}
 		return count;
 	}
+
+	/**
+	 * Returns the first non-empty blade stack in the inventory, or an empty stack if none.
+	 */
+	public static ItemStack findFirstBlade(Player player) {
+		for (ItemStack stack : player.getInventory().items) {
+			if (!stack.isEmpty() && stack.is(OdmItems.BLADE.get()))
+				return stack;
+		}
+		for (ItemStack stack : player.getInventory().offhand) {
+			if (!stack.isEmpty() && stack.is(OdmItems.BLADE.get()))
+				return stack;
+		}
+		return ItemStack.EMPTY;
+	}
 }

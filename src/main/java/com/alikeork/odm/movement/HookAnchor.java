@@ -1,0 +1,21 @@
+package com.alikeork.odm.movement;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * A single hook attached to a block face. The rope length is fixed when the hook is fired and shortened by reeling.
+ */
+public record HookAnchor(ResourceKey<Level> dimension, BlockPos blockPos, Vec3 hitPoint, double ropeLength) {
+	public HookAnchor withRopeLength(double newRopeLength) {
+		return new HookAnchor(dimension, blockPos, hitPoint, newRopeLength);
+	}
+
+	public boolean isInDimension(@Nullable ResourceKey<Level> currentDimension) {
+		return dimension.equals(currentDimension);
+	}
+}

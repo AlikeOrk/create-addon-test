@@ -1,0 +1,192 @@
+package com.alikeork.odm.client;
+
+import org.lwjgl.glfw.GLFW;
+
+import com.alikeork.odm.OdmLang;
+import com.alikeork.odm.accessory.OdmEquipment;
+import com.alikeork.odm.item.GasRules;
+import com.alikeork.odm.item.HandPumpItem;
+import com.alikeork.odm.movement.MovementRules;
+import com.alikeork.odm.movement.OdmClientBridge;
+import com.alikeork.odm.movement.network.HookActionPayload;
+import com.alikeork.odm.movement.network.InputStatePayload;
+import com.alikeork.odm.registry.OdmItems;
+import com.mojang.blaze3d.platform.InputConstants;
+
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * Client-only keybinds, mouse click interception, action polling and the action bar HUD.
+ * Loaded only when the game runs on the physical client.
+ */
+public final class OdmClientSetup {
+	private static final KeyMapping KEY_BOOST_FORWARD = new KeyMapping(OdmLang.KEY_BOOST_FORWARD,
+		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_SPACE, OdmLang.KEY_CATEGORY);
+	private static final KeyMapping KEY_BOOST_LEFT = new KeyMapping(OdmLang.KEY_BOOST_LEFT,
+		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, OdmLang.KEY_CATEGORY);
+	private static final KeyMapping KEY_BOOST_RIGHT = new KeyMapping(OdmLang.KEY_BOOST_RIGHT,
+		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, OdmLang.KEY_CATEGORY);
+	private static final KeyMapping KEY_REEL = new KeyMapping(OdmLang.KEY_REEL,
+		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_SHIFT, OdmLang.KEY_CATEGORY);
+	private static final KeyMapping KEY_BLADES = new KeyMapping(OdmLang.KEY_BLADES,
+		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, OdmLang.KEY_CATEGORY);
+	private static final KeyMapping KEY_RELEASE_ALL = new KeyMapping(OdmLang.KEY_RELEASE_ALL,
+		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, OdmLang.KEY_CATEGORY);
+
+	private static final int INPUT_RESEND_TICKS = 20;
+	private static final int STATUS_INTERVAL_TICKS = 20;
+
+	private static boolean prevAttackDown;
+	private static boolean prevUseDown;
+	private static int lastSentMask = -1;
+	private static int resendTimer;
+	private static int statusTimer;
+	private static boolean wasInWorld;
+
+	private OdmClientSetup() {
+	}
+
+	public static void init(IEventBus modEventBus) {
+		modEventBus.addListener(OdmClientSetup::onRegisterKeyMappings);
+		NeoForge.EVENT_BUS.addListener(OdmClientSetup::onClientTick);
+		NeoForge.EVENT_BUS.addListener(OdmClientSetup::onInteractionKey);
+		OdmClientBridge.setHudHandler(OdmClientState::update);
+	}
+
+	private static void onRegisterKeyMappings(RegisterKeyMappingsEvent event) {
+		event.register(KEY_BOOST_FORWARD);
+		event.register(KEY_BOOST_LEFT);
+		event.register(KEY_BOOST_RIGHT);
+		event.register(KEY_REEL);
+		event.register(KEY_BLADES);
+		event.register(KEY_RELEASE_ALL);
+	}
+
+	/**
+	 * While the full set is worn, left/right clicks are hook actions instead of vanilla attack/use.
+	 * The actual hook toggle is sent on the key press edge in the client tick handler.
+	 */
+	private static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
+		Minecraft minecraft = Minecraft.getInstance();
+		Player player = minecraft.player;
+		if (player == null || minecraft.screen != null)
+			return;
+		if (!event.isAttack() && !event.isUseItem())
+			return;
+		if (!isFullSetClient(player))
+			return;
+
+		if (event.isUseItem()) {
+			ItemStack held = player.getItemInHand(event.getHand());
+			if (held.is(OdmItems.HAND_PUMP.get()) && HandPumpItem.canPump(player, event.getHand()))
+				return;
+		}
+
+		event.setCanceled(true);
+		event.setSwingHand(false);
+	}
+
+	private static void onClientTick(ClientTickEvent.Post event) {
+		Minecraft minecraft = Minecraft.getInstance();
+		LocalPlayer player = minecraft.player;
+		if (player == null || minecraft.level == null) {
+			if (wasInWorld) {
+				OdmClientState.reset();
+				wasInWorld = false;
+			}
+			prevAttackDown = false;
+			prevUseDown = false;
+			lastSentMask = -1;
+			resendTimer = 0;
+			statusTimer = 0;
+			return;
+		}
+		wasInWorld = true;
+
+		boolean inGame = minecraft.screen == null;
+		boolean mouseActive = inGame && minecraft.mouseHandler.isMouseGrabbed();
+		boolean fullSet = isFullSetClient(player);
+
+		boolean rawAttack = minecraft.options.keyAttack.isDown();
+		boolean rawUse = minecraft.options.keyUse.isDown();
+		if (fullSet && mouseActive) {
+			if (rawAttack && !prevAttackDown)
+				PacketDistributor.sendToServer(new HookActionPayload(HookActionPayload.TOGGLE_LEFT));
+			// A pump that can actually refuel keeps right click for itself instead of firing the right hook.
+			if (rawUse && !prevUseDown && !isPumpAction(player))
+				PacketDistributor.sendToServer(new HookActionPayload(HookActionPayload.TOGGLE_RIGHT));
+		}
+		prevAttackDown = rawAttack;
+		prevUseDown = rawUse;
+
+		boolean canRelease = fullSet || OdmClientState.leftHooked() || OdmClientState.rightHooked();
+		while (KEY_RELEASE_ALL.consumeClick()) {
+			if (inGame && canRelease)
+				PacketDistributor.sendToServer(new HookActionPayload(HookActionPayload.RELEASE_ALL));
+		}
+
+		int mask = 0;
+		if (inGame) {
+			if (KEY_BOOST_FORWARD.isDown())
+				mask |= MovementRules.INPUT_FORWARD;
+			if (KEY_BOOST_LEFT.isDown())
+				mask |= MovementRules.INPUT_LEFT;
+			if (KEY_BOOST_RIGHT.isDown())
+				mask |= MovementRules.INPUT_RIGHT;
+			if (KEY_REEL.isDown())
+				mask |= MovementRules.INPUT_REEL;
+			if (KEY_BLADES.isDown())
+				mask |= MovementRules.INPUT_BLADES;
+		}
+		if (mask != lastSentMask) {
+			lastSentMask = mask;
+			resendTimer = 0;
+			PacketDistributor.sendToServer(new InputStatePayload(mask));
+		} else if (mask != 0 && ++resendTimer >= INPUT_RESEND_TICKS) {
+			resendTimer = 0;
+			PacketDistributor.sendToServer(new InputStatePayload(mask));
+		}
+
+		if (++statusTimer >= STATUS_INTERVAL_TICKS) {
+			statusTimer = 0;
+			renderActionBar(player);
+		}
+	}
+
+	private static void renderActionBar(LocalPlayer player) {
+		if (!OdmClientState.hasData()
+			|| (!OdmClientState.anyEquipment() && !OdmClientState.leftHooked() && !OdmClientState.rightHooked()))
+			return;
+
+		Component setStatus = Component.translatable(
+			OdmClientState.fullSet() ? OdmLang.HUD_SET_READY : OdmLang.HUD_SET_MISSING);
+		Component left = Component.translatable(
+			OdmClientState.leftHooked() ? OdmLang.HUD_HOOK_ON : OdmLang.HUD_HOOK_OFF);
+		Component right = Component.translatable(
+			OdmClientState.rightHooked() ? OdmLang.HUD_HOOK_ON : OdmLang.HUD_HOOK_OFF);
+		player.displayClientMessage(Component.translatable(OdmLang.HUD_STATUS, setStatus,
+			OdmClientState.gas(), GasRules.CAPACITY, OdmClientState.blades(), left, right), true);
+	}
+
+	private static boolean isFullSetClient(Player player) {
+		return OdmClientState.fullSet() || OdmEquipment.hasFullSet(player);
+	}
+
+	private static boolean isPumpAction(Player player) {
+		ItemStack mainHand = player.getMainHandItem();
+		return mainHand.is(OdmItems.HAND_PUMP.get())
+			&& HandPumpItem.canPump(player, InteractionHand.MAIN_HAND);
+	}
+}
