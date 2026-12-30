@@ -52,6 +52,7 @@
 | `opencode.json` | Конфигурация OpenCode: MCP-серверы `github`, `playwright`, `context7` (отключён) |
 | `scripts/github-mcp.mjs` | Обёртка запуска локального GitHub MCP Server с токеном из Git Credential Manager |
 | `scripts/check-env.ps1` | Проверка окружения: Java 21, Node, Git, GitHub-доступ, MCP, наличие файлов набора |
+| `scripts/build-mod.ps1` | Сборка jar аддона через `tools\jdk-21` и установка его в папку `mods` по параметру `-ModsDir` |
 | `docs/PLAN.md` | Поэтапный план разработки и архитектурные правила |
 | `docs/SOURCES.md` | Источники, версии и результаты проверки API Create |
 | `docs/MCP.md` | Описание MCP-серверов и их диагностика |
@@ -90,6 +91,31 @@ java -version
 На этой машине в системе установлен JDK 25, поэтому для сборки мода на 1.21.1 нужен именно
 JDK 21 (`JAVA_HOME` выше; Gradle использует toolchain 21). `build/`, `.gradle/`, `run/`, `logs/` —
 рабочие каталоги, в git они не коммитятся (`.gitignore` в репозитории нет намеренно).
+
+## Сборка и установка в игру
+
+Готовый аддон — это один файл `build/libs/odm-<версия>.jar` (версия берётся из `mod_version`
+в `gradle.properties`). Внутри уже все классы, рецепты, модели, текстуры и звуки аддона — в папку
+`mods` кладётся только он. Create 6.0.10+ и Curios 9.5.1+1.21.1 должны быть установлены в игру
+отдельно как обычные моды.
+
+Сборка и установка одной командой (скрипт сам подставляет `JAVA_HOME` на `tools\jdk-21` и
+запускает `gradlew.bat build` вместе с юнит-тестами):
+
+```powershell
+# только собрать jar -> build\libs\odm-0.1.0.jar
+powershell -ExecutionPolicy Bypass -File scripts\build-mod.ps1
+
+# собрать и заменить старый odm-*.jar в папке mods
+powershell -ExecutionPolicy Bypass -File scripts\build-mod.ps1 -ModsDir "$env:APPDATA\.minecraft\versions\<название версии>\mods"
+```
+
+- `-SkipTests` — собрать без юнит-тестов (быстрее, например для черновой проверки в игре).
+- После правок исходников достаточно снова запустить скрипт: прежний `odm-*.jar` в `mods`
+  удаляется, новый копируется на его место; затем перезапустите Minecraft.
+- Если менялись рецепты, модели, слоты, теги или переводы, сначала перегенерируйте данные:
+  `.\gradlew.bat runData` (с `JAVA_HOME` на `tools\jdk-21`), затем соберите jar скриптом.
+- Требования в игре: Minecraft 1.21.1, NeoForge 21.1.219+, Create 6.0.10+, Curios 9.5.1+1.21.1.
 
 ## MCP-серверы (кратко)
 
