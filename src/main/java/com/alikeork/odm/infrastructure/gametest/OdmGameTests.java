@@ -1,8 +1,13 @@
 package com.alikeork.odm.infrastructure.gametest;
 
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import com.alikeork.odm.OdmMod;
+import com.alikeork.odm.infrastructure.OdmConfig;
+import com.alikeork.odm.infrastructure.OdmConfigSync;
+import com.alikeork.odm.infrastructure.network.OdmConfigSnapshotPayload;
 import com.alikeork.odm.item.GasCanisterItem;
 import com.alikeork.odm.registry.OdmAttachments;
 import com.alikeork.odm.registry.OdmDataComponents;
@@ -48,7 +53,7 @@ public final class OdmGameTests {
 		checkRegistered("item", OdmItems.GAS_CANISTER.get(), "gas_canister");
 		checkRegistered("item", OdmItems.HAND_PUMP.get(), "hand_pump");
 		checkRegistered("item", OdmItems.BLADE.get(), "blade");
-		for (String sound : new String[] {"launch", "boost", "draw", "pump"}) {
+		for (String sound : new String[] {"launch", "boost", "draw", "pump", "reel"}) {
 			if (!BuiltInRegistries.SOUND_EVENT.containsKey(ResourceLocation.fromNamespaceAndPath(OdmMod.ID, sound)))
 				throw new AssertionError("Missing sound event: " + sound);
 		}
@@ -90,6 +95,37 @@ public final class OdmGameTests {
 		ItemStack copy = stack.copy();
 		if (copy.getOrDefault(OdmDataComponents.GAS, -1) != 750)
 			throw new AssertionError("Gas component was not copied with the stack");
+		helper.succeed();
+	}
+
+	@GameTest(template = "empty", templateNamespace = OdmMod.ID)
+	public static void configOptionsCoverEveryValueAndClamp(GameTestHelper helper) {
+		if (OdmConfig.OPTIONS.size() != 27)
+			throw new AssertionError("Expected 27 config options, got " + OdmConfig.OPTIONS.size());
+		Set<String> paths = new HashSet<>();
+		for (OdmConfig.Option option : OdmConfig.OPTIONS) {
+			if (!paths.add(option.path()))
+				throw new AssertionError("Duplicate config option path: " + option.path());
+			if (option.min() > option.max())
+				throw new AssertionError("Invalid range for " + option.path());
+			if (option.defaultValue() < option.min() || option.defaultValue() > option.max())
+				throw new AssertionError("Default out of range for " + option.path());
+			if (option.normalizeNumber(option.max() + 1000.0) != option.max())
+				throw new AssertionError("Upper clamp failed for " + option.path());
+			if (option.normalizeNumber(option.min() - 1000.0) != option.min())
+				throw new AssertionError("Lower clamp failed for " + option.path());
+			if (option.normalizeNumber(Double.NaN) != option.defaultValue())
+				throw new AssertionError("Non-finite fallback failed for " + option.path());
+		}
+		OdmConfigSnapshotPayload snapshot = OdmConfigSync.snapshot();
+		if (snapshot.values().length != OdmConfig.OPTIONS.size())
+			throw new AssertionError("Snapshot size mismatch");
+		for (int i = 0; i < snapshot.values().length; i++) {
+			double value = snapshot.values()[i];
+			OdmConfig.Option option = OdmConfig.OPTIONS.get(i);
+			if (value < option.min() || value > option.max())
+				throw new AssertionError("Snapshot value out of range for " + option.path());
+		}
 		helper.succeed();
 	}
 
