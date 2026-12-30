@@ -12,6 +12,9 @@ public final class MovementRules {
 	public static final int INPUT_BLADES = 16;
 	public static final int INPUT_PAYOUT = 32;
 
+	/** Ticks the winch keeps shortening the rope after the reel key is released (0.25 s). */
+	public static final int REEL_LINGER_TICKS = 5;
+
 	private MovementRules() {
 	}
 
@@ -45,26 +48,39 @@ public final class MovementRules {
 		return Math.max(Math.max(0.0, minRopeLength), distance);
 	}
 
-	public static double shortenRope(double ropeLength, double retractSpeed, double minRopeLength) {
-		return Math.max(Math.max(0.0, minRopeLength), ropeLength - Math.max(0.0, retractSpeed));
+	/**
+	 * One tick of an active winch on a single rope. The winch retracts the rope by
+	 * {@code retractSpeed}, but also takes up all slack: if the player already ended up closer
+	 * than that, the rope shortens by the same distance the player closed. The rope never
+	 * shortens below {@code minRopeLength}.
+	 */
+	public static double reelRope(double ropeLength, double distanceToAnchor, double retractSpeed,
+		double minRopeLength) {
+		double minimum = Math.max(0.0, minRopeLength);
+		double retracted = Math.max(minimum, Math.max(0.0, ropeLength) - Math.max(0.0, retractSpeed));
+		double distance = Math.max(0.0, distanceToAnchor);
+		return Math.max(minimum, Math.min(retracted, distance));
+	}
+
+	/**
+	 * Updates the post-release winch timer. Powered reeling refreshes the linger window; otherwise
+	 * it counts down one tick.
+	 */
+	public static int updateReelLinger(int remainingTicks, boolean powered) {
+		if (powered)
+			return REEL_LINGER_TICKS;
+		return Math.max(0, remainingTicks - 1);
 	}
 
 	public static double payoutRope(double ropeLength, double payoutSpeed, double maxRopeLength) {
 		return Math.min(Math.max(0.0, maxRopeLength), Math.max(0.0, ropeLength) + Math.max(0.0, payoutSpeed));
 	}
 
-	/** Share a single winch budget. Neither rope may prevent reaching the midpoint. */
-	public static double reelLength(double length, double other, double speed, double minimum, double halfSpan) {
-		double total = length + other;
-		double share = total > 0 ? length / total : 0;
-		return shortenRope(length, speed * share, Math.max(minimum, halfSpan));
-	}
-
 	/**
-	 * Applies a maximum-length rope constraint to the velocity.
-	 * When stretched beyond {@code ropeLength}, the radial velocity component pointing away from
-	 * the anchor is removed (velocity toward the anchor is kept) and an inward pull proportional
-	 * to the stretch is added.
+	 * Applies a maximum-length rope constraint to the velocity. Rope tension exists only when the
+	 * player is farther from the anchor than the current rope length. A stretched rope cancels the
+	 * radial velocity component pointing away from the anchor (velocity toward the anchor is kept)
+	 * and adds an inward pull proportional to the stretch.
 	 *
 	 * @param dx vector from the player to the anchor
 	 * @param out receives the new velocity {x, y, z}
@@ -116,25 +132,5 @@ public final class MovementRules {
 		out[0] = (x + out[0]) * 0.5;
 		out[1] = (y + out[1]) * 0.5;
 		out[2] = (z + out[2]) * 0.5;
-	}
-
-	/** A powered pair acts as one winch. Average offsets before normalizing, even for unequal distances. */
-	public static void reelPair(double vx, double vy, double vz,
-		double ax, double ay, double az, double lengthA, double bx, double by, double bz, double lengthB,
-		double acceleration, double stiffness, double maxPull, double[] out) {
-		double dx = (ax + bx) * 0.5, dy = (ay + by) * 0.5, dz = (az + bz) * 0.5;
-		double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
-		double stretchA = Math.sqrt(ax * ax + ay * ay + az * az) - lengthA;
-		double stretchB = Math.sqrt(bx * bx + by * by + bz * bz) - lengthB;
-		double stretch = (Math.max(0, stretchA) + Math.max(0, stretchB)) * 0.5;
-		applyRope(vx, vy, vz, dx, dy, dz, Math.max(0, distance - stretch), stiffness, maxPull, out);
-		if (distance < 1.0E-6)
-			return;
-		// Brake along the winch axis near the target, leaving tangential movement intact.
-		double toward = (out[0] * dx + out[1] * dy + out[2] * dz) / distance;
-		double scale = Math.min(acceleration, distance - toward) / distance;
-		out[0] += dx * scale;
-		out[1] += dy * scale;
-		out[2] += dz * scale;
 	}
 }

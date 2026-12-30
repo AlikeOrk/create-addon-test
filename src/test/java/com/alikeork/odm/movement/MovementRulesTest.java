@@ -52,12 +52,47 @@ class MovementRulesTest {
 	}
 
 	@Test
-	void ropeLengthIsClampedAndShortened() {
+	void ropeLengthIsClampedAtFireAndOnWinch() {
 		assertEquals(1.5, MovementRules.initialRopeLength(0.2, 1.5), EPS);
 		assertEquals(12.0, MovementRules.initialRopeLength(12.0, 1.5), EPS);
-		assertEquals(11.7, MovementRules.shortenRope(12.0, 0.3, 1.5), EPS);
-		assertEquals(1.5, MovementRules.shortenRope(1.6, 0.3, 1.5), EPS);
-		assertEquals(1.5, MovementRules.shortenRope(1.5, 5.0, 1.5), EPS);
+		// Taut rope: retracts by the winch speed.
+		assertEquals(11.7, MovementRules.reelRope(12.0, 12.0, 0.3, 1.5), EPS);
+		// Player got closer than the winch step: rope shortens by the same distance.
+		assertEquals(10.5, MovementRules.reelRope(12.0, 10.5, 0.3, 1.5), EPS);
+		// Rope cannot go below the minimum length even when the player is closer.
+		assertEquals(1.5, MovementRules.reelRope(1.6, 1.6, 0.3, 1.5), EPS);
+		assertEquals(1.5, MovementRules.reelRope(2.0, 1.0, 0.3, 1.5), EPS);
+		// Stretched rope still only retracts by the winch speed.
+		assertEquals(11.7, MovementRules.reelRope(12.0, 14.0, 0.3, 1.5), EPS);
+	}
+
+	@Test
+	void reelLingerLastsQuarterSecondAfterRelease() {
+		int linger = MovementRules.updateReelLinger(0, true);
+		assertEquals(MovementRules.REEL_LINGER_TICKS, linger);
+		assertEquals(5, MovementRules.REEL_LINGER_TICKS);
+		for (int tick = 0; tick < MovementRules.REEL_LINGER_TICKS; tick++) {
+			assertTrue(linger > 0, "winch must stay active on post-release tick " + (tick + 1));
+			linger = MovementRules.updateReelLinger(linger, false);
+		}
+		assertEquals(0, linger);
+		assertEquals(0, MovementRules.updateReelLinger(0, false));
+	}
+
+	@Test
+	void winchShrinkCreatesTensionWithoutDirectAcceleration() {
+		// A stationary player under the anchor: shortening the rope creates stretch and thus pull.
+		double[] v = new double[3];
+		MovementRules.applyRope(0.0, 0.0, 0.0, 0.0, 10.0, 0.0, 9.7, 0.15, 0.35, v);
+		assertEquals(0.0, v[0], EPS);
+		assertEquals(0.045, v[1], 1.0E-6);
+		assertEquals(0.0, v[2], EPS);
+
+		// With no rope change the same stationary player receives no impulse at all.
+		MovementRules.applyRope(0.0, 0.0, 0.0, 0.0, 10.0, 0.0, 10.0, 0.15, 0.35, v);
+		assertEquals(0.0, v[0], EPS);
+		assertEquals(0.0, v[1], EPS);
+		assertEquals(0.0, v[2], EPS);
 	}
 
 	@Test
@@ -110,30 +145,15 @@ class MovementRulesTest {
 	}
 
 	@Test
-	void pairSplitsRetractionAndKeepsMidpointReachable() {
-		assertEquals(9.9, MovementRules.reelLength(10, 20, 0.3, 1.5, 6), EPS);
-		assertEquals(19.8, MovementRules.reelLength(20, 10, 0.3, 1.5, 6), EPS);
-		assertEquals(6, MovementRules.reelLength(4, 8, 0.3, 1.5, 6), EPS);
-		assertEquals(2, MovementRules.reelLength(2, 2, 4, 2, 0), EPS);
-	}
-
-	@Test
-	void unequalOpposingHooksPullTowardMidpoint() {
+	void pairWinchShortensEachRopeAndPullsThroughStretch() {
+		// Two opposing anchors at equal distance: shortening both ropes produces no sideways bias.
 		double[] v = new double[3];
-		MovementRules.reelPair(0, 0, 0, -2, 0, 0, 6, 10, 0, 0, 10, 0.22, 0.15, 0.35, v);
-		assertEquals(0.22, v[0], EPS);
-		MovementRules.reelPair(0, 0, 0, 10, 0, 0, 10, -2, 0, 0, 6, 0.22, 0.15, 0.35, v);
-		assertEquals(0.22, v[0], EPS);
-	}
-
-	@Test
-	void unequalTensionsCannotSteerPoweredPairOffAxis() {
-		double[] v = new double[3];
-		MovementRules.reelPair(0, 0, 0, -4, 3, 0, 5, 4, 9, 0, 6, 0.22, 0.15, 0.35, v);
+		MovementRules.applyPair(0, 0, 0, -4, 0, 0, 3.7, 4, 0, 0, 3.7, 0.15, 0.35, v);
 		assertEquals(0, v[0], EPS);
-		assertTrue(v[1] > 0.22);
-		MovementRules.reelPair(0, 0, 0, -4, 0, 0, 4, 4, 0, 0, 4, 0.22, 0.15, 0.35, v);
-		assertEquals(0, v[0], EPS);
+		assertEquals(0, v[1], EPS);
+		// Only one rope is stretched: tension pulls toward that anchor.
+		MovementRules.applyPair(0, 0, 0, -4, 0, 0, 3.7, 4, 0, 0, 4.0, 0.15, 0.35, v);
+		assertTrue(v[0] < 0);
 		assertEquals(0, v[1], EPS);
 	}
 

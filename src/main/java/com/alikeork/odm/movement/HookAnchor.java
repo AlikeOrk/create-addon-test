@@ -9,7 +9,8 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * A single hook attached to a block face. The rope length is fixed when the hook is fired and shortened by reeling.
+ * A single hook attached to a block face. The rope length starts at the firing distance and changes
+ * only while the winch is active (reeling and a short linger after release) or during payout.
  */
 public record HookAnchor(ResourceKey<Level> dimension, BlockPos blockPos, Vec3 hitPoint, double ropeLength,
 	Direction face) {

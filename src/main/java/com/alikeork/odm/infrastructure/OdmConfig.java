@@ -16,7 +16,6 @@ public final class OdmConfig {
 
 	public static final ModConfigSpec.DoubleValue FORWARD_ACCELERATION;
 	public static final ModConfigSpec.DoubleValue SIDE_ACCELERATION;
-	public static final ModConfigSpec.DoubleValue REEL_ACCELERATION;
 	public static final ModConfigSpec.DoubleValue REEL_RETRACT_SPEED;
 	public static final ModConfigSpec.DoubleValue ROPE_STIFFNESS;
 	public static final ModConfigSpec.DoubleValue ROPE_MAX_PULL;
@@ -66,11 +65,8 @@ public final class OdmConfig {
 		SIDE_ACCELERATION = builder
 			.comment("Sideways boost acceleration per tick while a hook is attached (blocks/tick^2).")
 			.defineInRange("sideAcceleration", 0.12, 0.0, 2.0);
-		REEL_ACCELERATION = builder
-			.comment("Pull acceleration toward anchors per tick while reeling (blocks/tick^2).")
-			.defineInRange("reelAcceleration", 0.22, 0.0, 2.0);
 		REEL_RETRACT_SPEED = builder
-			.comment("How many blocks of rope are retracted per tick while reeling.")
+			.comment("How many blocks of rope the winch retracts per tick while reeling and for 5 ticks (0.25 s) after release.")
 			.defineInRange("reelRetractSpeed", 0.3, 0.01, 4.0);
 		ROPE_STIFFNESS = builder
 			.comment("Correction acceleration per block the rope is stretched beyond its length.")
