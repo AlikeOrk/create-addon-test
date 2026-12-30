@@ -114,7 +114,7 @@ public final class OdmMovementState {
 
 	/**
 	 * Clears hooks, fall grace and combat cooldowns but keeps held inputs.
-	 * Used when equipment or the canister is removed.
+	 * Used when worn gear or the canister is removed; removing a handle leaves its hook attached.
 	 */
 	public void clearRuntime() {
 		leftHook = null;

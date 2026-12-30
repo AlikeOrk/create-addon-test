@@ -126,23 +126,27 @@ public final class OdmClientSetup {
 	}
 
 	/**
-	 * While the full set is worn, left/right clicks are hook actions instead of vanilla attack/use.
-	 * The actual hook toggle is sent on the key press edge in the client tick handler.
+	 * Left click is a left-hook action only while the left handle is in the offhand; right click is a
+	 * right-hook action only while the right handle is in the main hand. Without the handle the click
+	 * falls through to normal attack/use. The actual hook toggle is sent on the press edge in the client
+	 * tick handler.
 	 */
 	private static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
 		Minecraft minecraft = Minecraft.getInstance();
 		Player player = minecraft.player;
 		if (player == null || minecraft.screen != null)
 			return;
-		if (!event.isAttack() && !event.isUseItem())
-			return;
-		if (!isFullSetClient(player))
-			return;
-
-		if (event.isUseItem()) {
+		if (event.isAttack()) {
+			if (!canControlHook(player, true))
+				return;
+		} else if (event.isUseItem()) {
+			if (!canControlHook(player, false))
+				return;
 			ItemStack held = player.getItemInHand(event.getHand());
 			if (held.is(OdmItems.HAND_PUMP.get()) && HandPumpItem.canPump(player, event.getHand()))
 				return;
+		} else {
+			return;
 		}
 
 		event.setCanceled(true);
@@ -172,14 +176,16 @@ public final class OdmClientSetup {
 		boolean inGame = minecraft.screen == null;
 		boolean mouseActive = inGame && minecraft.mouseHandler.isMouseGrabbed();
 		boolean fullSet = isFullSetClient(player);
+		boolean leftControl = canControlHook(player, true);
+		boolean rightControl = canControlHook(player, false);
 
 		boolean rawAttack = minecraft.options.keyAttack.isDown();
 		boolean rawUse = minecraft.options.keyUse.isDown();
-		if (fullSet && mouseActive) {
-			if (rawAttack && !prevAttackDown)
+		if (mouseActive) {
+			if (leftControl && rawAttack && !prevAttackDown)
 				PacketDistributor.sendToServer(new HookActionPayload(HookActionPayload.TOGGLE_LEFT));
 			// A pump that can actually refuel keeps right click for itself instead of firing the right hook.
-			if (rawUse && !prevUseDown && !isPumpAction(player))
+			if (rightControl && rawUse && !prevUseDown && !isPumpAction(player))
 				PacketDistributor.sendToServer(new HookActionPayload(HookActionPayload.TOGGLE_RIGHT));
 		}
 		prevAttackDown = rawAttack;
@@ -239,6 +245,14 @@ public final class OdmClientSetup {
 
 	private static boolean isFullSetClient(Player player) {
 		return OdmClientState.fullSet() || OdmEquipment.hasFullSet(player);
+	}
+
+	private static boolean canControlHook(Player player, boolean left) {
+		boolean handleHeld = left ? OdmEquipment.hasLeftHandle(player) : OdmEquipment.hasRightHandle(player);
+		if (!handleHeld)
+			return false;
+		boolean synced = left ? OdmClientState.leftControl() : OdmClientState.rightControl();
+		return synced || OdmEquipment.hasWornGear(player);
 	}
 
 	private static boolean isPumpAction(Player player) {

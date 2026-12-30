@@ -14,6 +14,8 @@ public final class OdmClientState {
 	private static boolean fullSet;
 	private static boolean holdingBlades;
 	private static boolean anyEquipment;
+	private static boolean leftControl;
+	private static boolean rightControl;
 	private static int gas;
 	private static int blades;
 	private static int capacity = GasRules.DEFAULT_CAPACITY;
@@ -28,6 +30,8 @@ public final class OdmClientState {
 		fullSet = payload.fullSet();
 		holdingBlades = payload.holdingBlades();
 		anyEquipment = payload.anyEquipment();
+		leftControl = payload.leftControl();
+		rightControl = payload.rightControl();
 		gas = payload.gas();
 		blades = payload.blades();
 		capacity = Math.max(1, Math.min(GasRules.MAX_CAPACITY, payload.capacity()));
@@ -41,6 +45,8 @@ public final class OdmClientState {
 		fullSet = false;
 		holdingBlades = false;
 		anyEquipment = false;
+		leftControl = false;
+		rightControl = false;
 		gas = 0;
 		blades = 0;
 		capacity = GasRules.DEFAULT_CAPACITY;
@@ -69,6 +75,14 @@ public final class OdmClientState {
 
 	public static boolean anyEquipment() {
 		return anyEquipment;
+	}
+
+	public static boolean leftControl() {
+		return leftControl;
+	}
+
+	public static boolean rightControl() {
+		return rightControl;
 	}
 
 	public static int gas() {

@@ -81,12 +81,24 @@ public final class OdmEquipment {
 		return player.getMainHandItem().is(OdmItems.RIGHT_HANDLE.get());
 	}
 
+	/**
+	 * True when all four worn ODM pieces (chest harness, waist belt, leg straps, gear) are equipped.
+	 * Handles are checked separately because each handle only controls its own hook.
+	 */
+	public static boolean hasWornGear(int wornMask) {
+		return (wornMask & WORN_ALL) == WORN_ALL;
+	}
+
+	public static boolean hasWornGear(Player player) {
+		return hasWornGear(getWornMask(player));
+	}
+
 	public static boolean hasFullSet(Player player) {
 		return hasFullSet(getWornMask(player), player);
 	}
 
 	public static boolean hasFullSet(int wornMask, Player player) {
-		return (wornMask & WORN_ALL) == WORN_ALL && hasLeftHandle(player) && hasRightHandle(player);
+		return hasWornGear(wornMask) && hasLeftHandle(player) && hasRightHandle(player);
 	}
 
 	public static boolean hasAnyEquipment(Player player) {

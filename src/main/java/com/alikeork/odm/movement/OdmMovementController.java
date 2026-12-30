@@ -49,17 +49,16 @@ public final class OdmMovementController {
 	}
 
 	private static void toggleHook(ServerPlayer player, HookSide side) {
-		OdmMovementState state = OdmMovementState.get(player);
 		if (player.isSpectator() || player.isDeadOrDying())
 			return;
+		if (!canControlHook(player, side))
+			return;
+		OdmMovementState state = OdmMovementState.get(player);
 
 		if (state.hasHook(side)) {
 			state.setHook(side, null);
 			return;
 		}
-
-		if (!OdmEquipment.hasFullSet(player))
-			return;
 
 		ItemStack canister = OdmEquipment.getGasCanister(player);
 		if (canister.isEmpty())
@@ -113,8 +112,20 @@ public final class OdmMovementController {
 
 	private static void releaseAll(ServerPlayer player) {
 		OdmMovementState state = OdmMovementState.get(player);
-		state.setHook(HookSide.LEFT, null);
-		state.setHook(HookSide.RIGHT, null);
+		if (canControlHook(player, HookSide.LEFT))
+			state.setHook(HookSide.LEFT, null);
+		if (canControlHook(player, HookSide.RIGHT))
+			state.setHook(HookSide.RIGHT, null);
+	}
+
+	/**
+	 * A hook can be fired, detached, released, reeled or paid out only while the ODM gear is worn and
+	 * the corresponding handle is in its hand: offhand for the left hook, main hand for the right hook.
+	 */
+	private static boolean canControlHook(ServerPlayer player, HookSide side) {
+		if (!OdmEquipment.hasWornGear(player))
+			return false;
+		return side == HookSide.LEFT ? OdmEquipment.hasLeftHandle(player) : OdmEquipment.hasRightHandle(player);
 	}
 
 	/**
@@ -132,7 +143,7 @@ public final class OdmMovementController {
 			return;
 		}
 
-		if (!OdmEquipment.hasFullSet(player)) {
+		if (!OdmEquipment.hasWornGear(player)) {
 			if (state.hasAnyHook() || state.getFallGraceTicks() > 0)
 				state.clearRuntime();
 			return;
@@ -170,6 +181,10 @@ public final class OdmMovementController {
 
 		HookAnchor left = state.getHook(HookSide.LEFT);
 		HookAnchor right = state.getHook(HookSide.RIGHT);
+		boolean leftControl = OdmEquipment.hasLeftHandle(player);
+		boolean rightControl = OdmEquipment.hasRightHandle(player);
+		// Ropes stay attached without their handle, but only controlled ropes can be reeled or paid out.
+		boolean controllableHooked = (left != null && leftControl) || (right != null && rightControl);
 
 		Vec3 oldVelocity = player.getDeltaMovement();
 		double vx = oldVelocity.x;
@@ -211,7 +226,7 @@ public final class OdmMovementController {
 		}
 
 		int reelCost = OdmConfig.REEL_GAS_PER_TICK.get();
-		boolean reelPowered = state.isReelHeld() && GasRules.canSpend(gas - spent, reelCost);
+		boolean reelPowered = controllableHooked && state.isReelHeld() && GasRules.canSpend(gas - spent, reelCost);
 		if (reelPowered) {
 			spent += reelCost;
 			if (!state.isReelActive())
@@ -247,27 +262,43 @@ public final class OdmMovementController {
 			Vec3 b = right.hitPoint();
 			double bx = b.x - centerX, by = b.y - centerY, bz = b.z - centerZ;
 			double la = left.ropeLength(), lb = right.ropeLength();
+			boolean leftChanged = false;
+			boolean rightChanged = false;
 			if (reelPowered) {
-				la = MovementRules.shortenRope(la, speed, minimum);
-				lb = MovementRules.shortenRope(lb, speed, minimum);
-				state.setHook(HookSide.LEFT, left.withRopeLength(la));
-				state.setHook(HookSide.RIGHT, right.withRopeLength(lb));
+				if (leftControl) {
+					la = MovementRules.shortenRope(la, speed, minimum);
+					leftChanged = true;
+				}
+				if (rightControl) {
+					lb = MovementRules.shortenRope(lb, speed, minimum);
+					rightChanged = true;
+				}
 			} else if (payout) {
-				la = MovementRules.payoutRope(la, payoutSpeed, maxRope);
-				lb = MovementRules.payoutRope(lb, payoutSpeed, maxRope);
-				state.setHook(HookSide.LEFT, left.withRopeLength(la));
-				state.setHook(HookSide.RIGHT, right.withRopeLength(lb));
+				if (leftControl) {
+					la = MovementRules.payoutRope(la, payoutSpeed, maxRope);
+					leftChanged = true;
+				}
+				if (rightControl) {
+					lb = MovementRules.payoutRope(lb, payoutSpeed, maxRope);
+					rightChanged = true;
+				}
 			}
+			if (leftChanged)
+				state.setHook(HookSide.LEFT, left.withRopeLength(la));
+			if (rightChanged)
+				state.setHook(HookSide.RIGHT, right.withRopeLength(lb));
 			// Pull comes only from the rope constraint: a winch-shortened rope is stretched and pulls inward.
 			MovementRules.applyPair(vx, vy, vz, ax, ay, az, la, bx, by, bz, lb, stiffness, maxPull, velocity);
 		} else {
+			HookSide side = left != null ? HookSide.LEFT : HookSide.RIGHT;
+			boolean control = left != null ? leftControl : rightControl;
 			double length = first.ropeLength();
-			if (reelPowered) {
+			if (control && reelPowered) {
 				length = MovementRules.shortenRope(length, speed, minimum);
-				state.setHook(left != null ? HookSide.LEFT : HookSide.RIGHT, first.withRopeLength(length));
-			} else if (payout) {
+				state.setHook(side, first.withRopeLength(length));
+			} else if (control && payout) {
 				length = MovementRules.payoutRope(length, payoutSpeed, maxRope);
-				state.setHook(left != null ? HookSide.LEFT : HookSide.RIGHT, first.withRopeLength(length));
+				state.setHook(side, first.withRopeLength(length));
 			}
 			MovementRules.applyRope(vx, vy, vz, ax, ay, az, length, stiffness, maxPull, velocity);
 		}

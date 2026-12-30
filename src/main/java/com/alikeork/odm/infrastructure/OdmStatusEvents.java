@@ -28,6 +28,7 @@ public final class OdmStatusEvents {
 	public static void sync(ServerPlayer player, boolean force) {
 		OdmMovementState state = OdmMovementState.get(player);
 		int wornMask = OdmEquipment.getWornMask(player);
+		boolean wornGear = OdmEquipment.hasWornGear(wornMask);
 		boolean fullSet = OdmEquipment.hasFullSet(wornMask, player);
 		boolean anyEquipment = wornMask != 0 || OdmEquipment.hasLeftHandle(player)
 			|| OdmEquipment.hasRightHandle(player);
@@ -35,8 +36,10 @@ public final class OdmStatusEvents {
 		int gas = GasRules.clamp(OdmEquipment.getStoredGas(player), capacity);
 		int blades = OdmEquipment.countBlades(player);
 		boolean holdingBlades = fullSet && state.isBladesHeld();
+		boolean leftControl = wornGear && OdmEquipment.hasLeftHandle(player);
+		boolean rightControl = wornGear && OdmEquipment.hasRightHandle(player);
 		int flags = OdmHudPayload.makeFlags(state.hasHook(HookSide.LEFT), state.hasHook(HookSide.RIGHT), fullSet,
-			holdingBlades, anyEquipment);
+			holdingBlades, anyEquipment, leftControl, rightControl);
 
 		boolean changed = !state.isHudSynced(flags, gas, blades);
 		boolean periodic = player.tickCount % PERIODIC_RESYNC_TICKS == 0;
