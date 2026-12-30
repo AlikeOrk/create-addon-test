@@ -12,6 +12,10 @@ description = '''
 ODM gear from Attack on Titan: leather harness, ODM unit with blade boxes, handles, gas canister, hand pump and durable blades.
 '''
 
+[[mixins]]
+config = "odm.mixins.json"
+requiredMods = ["ambush", "sable", "simulated"]
+
 [[dependencies.odm]]
 modId = "neoforge"
 type = "required"

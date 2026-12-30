@@ -3,6 +3,7 @@ package com.alikeork.odm.infrastructure;
 import java.util.List;
 
 import com.alikeork.odm.compat.ambush.AirshipSpawnRules;
+import com.alikeork.odm.compat.ambush.AmbushShipLimiter;
 
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
@@ -51,6 +52,7 @@ public final class OdmConfig {
 	public static final ModConfigSpec.IntValue AMBUSH_AIRSHIP_INTERVAL_SECONDS;
 	public static final ModConfigSpec.IntValue AMBUSH_AIRSHIP_INITIAL_DELAY_SECONDS;
 	public static final ModConfigSpec.ConfigValue<List<? extends String>> AMBUSH_AIRSHIP_ENCOUNTERS;
+	public static final ModConfigSpec.IntValue AMBUSH_MAX_ACTIVE_SHIPS;
 
 	static {
 		ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -167,6 +169,11 @@ public final class OdmConfig {
 			.defineList("encounters", AirshipSpawnRules.DEFAULT_ENCOUNTERS,
 				() -> "ambush:_pillager_tiny_3man_ship",
 				value -> value instanceof String text && AirshipSpawnRules.normalizeEncounterId(text) != null);
+		AMBUSH_MAX_ACTIVE_SHIPS = builder
+			.comment(
+				"Maximum number of simultaneously active Ambush ships across the server, regardless of spawn source",
+				"(periodic spawns, natural airships, commands, invasions, toolgun). Extra ship spawns are rejected.")
+			.defineInRange("maxActiveShips", AmbushShipLimiter.DEFAULT_MAX_ACTIVE_SHIPS, 1, 192);
 		builder.pop();
 
 		SPEC = builder.build();

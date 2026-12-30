@@ -62,6 +62,12 @@ public final class AmbushAirshipSpawner {
 	}
 
 	private static void spawnAround(ServerPlayer player, RuntimeHandle runtime, PlayerSchedule schedule) {
+		if (!AmbushShipLimiter.hasCapacity(player.server)) {
+			OdmMod.LOGGER.debug("Skipped periodic Ambush airship around {}: active ship cap reached",
+				player.getGameProfile().getName());
+			return;
+		}
+
 		List<String> configured = AirshipSpawnRules.normalizeEncounters(OdmConfig.AMBUSH_AIRSHIP_ENCOUNTERS.get());
 		if (configured.isEmpty())
 			return;

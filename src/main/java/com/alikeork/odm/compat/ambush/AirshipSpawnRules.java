@@ -75,4 +75,11 @@ public final class AirshipSpawnRules {
 			picked = encounters.get((index + 1) % size);
 		return picked;
 	}
+
+	/**
+	 * @return whether another ship may be admitted under the active ship cap; non-positive cap disables it
+	 */
+	public static boolean canSpawnMoreShips(int activeShips, int maxActiveShips) {
+		return maxActiveShips <= 0 || activeShips < maxActiveShips;
+	}
 }

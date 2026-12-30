@@ -1,6 +1,7 @@
 package com.alikeork.odm.compat.ambush;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -52,5 +53,14 @@ class AirshipSpawnRulesTest {
 		assertEquals(AirshipSpawnRules.DEFAULT_ENCOUNTERS.size(), normalized.size());
 		for (String id : normalized)
 			assertTrue(id.startsWith("ambush:"), id);
+	}
+
+	@Test
+	void activeShipCapAllowsUpToLimitAndRejectsBeyond() {
+		assertTrue(AirshipSpawnRules.canSpawnMoreShips(0, 10));
+		assertTrue(AirshipSpawnRules.canSpawnMoreShips(9, 10));
+		assertFalse(AirshipSpawnRules.canSpawnMoreShips(10, 10));
+		assertFalse(AirshipSpawnRules.canSpawnMoreShips(11, 10));
+		assertTrue(AirshipSpawnRules.canSpawnMoreShips(1000, 0));
 	}
 }
