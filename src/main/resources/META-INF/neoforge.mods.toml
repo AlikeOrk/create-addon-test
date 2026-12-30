@@ -46,3 +46,10 @@ type = "optional"
 versionRange = "[2.0.0,)"
 ordering = "AFTER"
 side = "BOTH"
+
+[[dependencies.odm]]
+modId = "ambush"
+type = "optional"
+versionRange = "[1.2.0,)"
+ordering = "AFTER"
+side = "BOTH"

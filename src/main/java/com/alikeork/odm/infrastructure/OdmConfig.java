@@ -1,5 +1,9 @@
 package com.alikeork.odm.infrastructure;
 
+import java.util.List;
+
+import com.alikeork.odm.compat.ambush.AirshipSpawnRules;
+
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -42,6 +46,11 @@ public final class OdmConfig {
 
 	public static final ModConfigSpec.BooleanValue PVP_ENABLED;
 	public static final ModConfigSpec.BooleanValue CREATIVE_CONSUMES_RESOURCES;
+
+	public static final ModConfigSpec.BooleanValue AMBUSH_AIRSHIPS_ENABLED;
+	public static final ModConfigSpec.IntValue AMBUSH_AIRSHIP_INTERVAL_SECONDS;
+	public static final ModConfigSpec.IntValue AMBUSH_AIRSHIP_INITIAL_DELAY_SECONDS;
+	public static final ModConfigSpec.ConfigValue<List<? extends String>> AMBUSH_AIRSHIP_ENCOUNTERS;
 
 	static {
 		ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -140,6 +149,25 @@ public final class OdmConfig {
 		CREATIVE_CONSUMES_RESOURCES = builder
 			.comment("Whether creative players spend gas and blade durability. Damage is unaffected.")
 			.define("creativeConsumesResources", false);
+
+		builder.push("ambushAirships");
+		AMBUSH_AIRSHIPS_ENABLED = builder
+			.comment("Periodically spawn Ambush mod airships around each player. Requires the Ambush mod.")
+			.define("enabled", true);
+		AMBUSH_AIRSHIP_INTERVAL_SECONDS = builder
+			.comment("Seconds between periodic Ambush airship spawn attempts for each player.")
+			.defineInRange("intervalSeconds", 180, 10, 86400);
+		AMBUSH_AIRSHIP_INITIAL_DELAY_SECONDS = builder
+			.comment("Seconds after a player joins before the first airship spawn attempt.")
+			.defineInRange("initialDelaySeconds", 15, 0, 86400);
+		AMBUSH_AIRSHIP_ENCOUNTERS = builder
+			.comment(
+				"Ambush encounter ids randomly chosen for periodic airship spawns. Ids without a namespace",
+				"get the ambush: namespace. Encounters are skipped in dimensions they do not support.")
+			.defineList("encounters", AirshipSpawnRules.DEFAULT_ENCOUNTERS,
+				() -> "ambush:_pillager_tiny_3man_ship",
+				value -> value instanceof String text && AirshipSpawnRules.normalizeEncounterId(text) != null);
+		builder.pop();
 
 		SPEC = builder.build();
 	}

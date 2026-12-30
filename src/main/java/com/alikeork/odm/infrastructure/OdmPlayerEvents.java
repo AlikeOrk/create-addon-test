@@ -1,6 +1,7 @@
 package com.alikeork.odm.infrastructure;
 
 import com.alikeork.odm.combat.BladeCombatHandler;
+import com.alikeork.odm.compat.ambush.AmbushAirshipSpawner;
 import com.alikeork.odm.movement.OdmMovementController;
 import com.alikeork.odm.movement.OdmMovementState;
 
@@ -23,6 +24,7 @@ public final class OdmPlayerEvents {
 		OdmMovementController.tick(player);
 		BladeCombatHandler.tick(player);
 		OdmStatusEvents.sync(player);
+		AmbushAirshipSpawner.tick(player);
 	}
 
 	public static void onLivingFall(LivingFallEvent event) {
@@ -46,8 +48,10 @@ public final class OdmPlayerEvents {
 	}
 
 	public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-		if (event.getEntity() instanceof ServerPlayer player)
+		if (event.getEntity() instanceof ServerPlayer player) {
 			OdmMovementController.reset(player);
+			AmbushAirshipSpawner.forget(player);
+		}
 	}
 
 	public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
