@@ -1,5 +1,9 @@
 package com.alikeork.odm.movement.network;
 
+import com.alikeork.odm.infrastructure.OdmConfigSync;
+import com.alikeork.odm.infrastructure.network.OdmConfigRequestPayload;
+import com.alikeork.odm.infrastructure.network.OdmConfigSnapshotPayload;
+import com.alikeork.odm.infrastructure.network.OdmConfigUpdatePayload;
 import com.alikeork.odm.movement.OdmClientBridge;
 import com.alikeork.odm.movement.OdmMovementController;
 
@@ -8,7 +12,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class OdmPayloads {
-	private static final String PROTOCOL_VERSION = "5";
+	private static final String PROTOCOL_VERSION = "6";
 
 	private OdmPayloads() {
 	}
@@ -33,5 +37,20 @@ public final class OdmPayloads {
 
 		registrar.playToClient(OdmVisualPayload.TYPE, OdmVisualPayload.STREAM_CODEC,
 			(payload, context) -> OdmClientBridge.acceptVisual(payload));
+
+		registrar.playToServer(OdmConfigRequestPayload.TYPE, OdmConfigRequestPayload.STREAM_CODEC,
+			(payload, context) -> {
+				if (context.player() instanceof ServerPlayer player)
+					OdmConfigSync.sendSnapshot(player);
+			});
+
+		registrar.playToServer(OdmConfigUpdatePayload.TYPE, OdmConfigUpdatePayload.STREAM_CODEC,
+			(payload, context) -> {
+				if (context.player() instanceof ServerPlayer player)
+					OdmConfigSync.applyUpdate(player, payload.index(), payload.value());
+			});
+
+		registrar.playToClient(OdmConfigSnapshotPayload.TYPE, OdmConfigSnapshotPayload.STREAM_CODEC,
+			(payload, context) -> OdmClientBridge.acceptConfig(payload));
 	}
 }

@@ -18,11 +18,26 @@ public final class OdmLang {
 	public static final String KEY_BLADES = "key.odm.blades";
 	public static final String KEY_PAYOUT = "key.odm.payout";
 	public static final String KEY_RELEASE_ALL = "key.odm.release_all";
+	public static final String KEY_DEBUG_MENU = "key.odm.debug_menu";
+
+	public static final String DEBUG_TITLE = "gui.odm.debug.title";
+	public static final String DEBUG_HINT = "gui.odm.debug.hint";
+	public static final String DEBUG_TAB_HOOKS = "gui.odm.debug.tab.hooks";
+	public static final String DEBUG_TAB_MOVEMENT = "gui.odm.debug.tab.movement";
+	public static final String DEBUG_TAB_GAS = "gui.odm.debug.tab.gas";
+	public static final String DEBUG_TAB_BLADES = "gui.odm.debug.tab.blades";
+	public static final String DEBUG_TAB_GENERAL = "gui.odm.debug.tab.general";
+	public static final String DEBUG_ON = "gui.odm.debug.on";
+	public static final String DEBUG_OFF = "gui.odm.debug.off";
 
 	private OdmLang() {
 	}
 
 	public static String curioSlotKey(String slot) {
 		return "curios.identifier." + slot;
+	}
+
+	public static String configOptionKey(String path) {
+		return "config.odm." + path;
 	}
 }

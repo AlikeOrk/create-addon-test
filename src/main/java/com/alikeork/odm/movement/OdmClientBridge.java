@@ -2,6 +2,7 @@ package com.alikeork.odm.movement;
 
 import java.util.function.Consumer;
 
+import com.alikeork.odm.infrastructure.network.OdmConfigSnapshotPayload;
 import com.alikeork.odm.item.GasRules;
 import com.alikeork.odm.movement.network.OdmHudPayload;
 import com.alikeork.odm.movement.network.OdmVisualPayload;
@@ -15,6 +16,8 @@ public final class OdmClientBridge {
 	private static Consumer<OdmHudPayload> hudHandler = payload -> {
 	};
 	private static Consumer<OdmVisualPayload> visualHandler = payload -> {
+	};
+	private static Consumer<OdmConfigSnapshotPayload> configHandler = payload -> {
 	};
 	private static int gasCapacity = GasRules.DEFAULT_CAPACITY;
 	private static int pumpPerUse = GasRules.DEFAULT_PUMP_PER_USE;
@@ -36,6 +39,14 @@ public final class OdmClientBridge {
 
 	public static void acceptVisual(OdmVisualPayload payload) {
 		visualHandler.accept(payload);
+	}
+
+	public static void setConfigHandler(Consumer<OdmConfigSnapshotPayload> handler) {
+		configHandler = handler;
+	}
+
+	public static void acceptConfig(OdmConfigSnapshotPayload payload) {
+		configHandler.accept(payload);
 	}
 
 	public static void setDisplayStats(int capacity, int pumpPerUse) {

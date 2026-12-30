@@ -5,6 +5,7 @@ import org.lwjgl.glfw.GLFW;
 import com.alikeork.odm.OdmLang;
 import com.alikeork.odm.OdmMod;
 import com.alikeork.odm.accessory.OdmEquipment;
+import com.alikeork.odm.infrastructure.network.OdmConfigRequestPayload;
 import com.alikeork.odm.item.HandPumpItem;
 import com.alikeork.odm.movement.MovementRules;
 import com.alikeork.odm.movement.OdmClientBridge;
@@ -55,6 +56,8 @@ public final class OdmClientSetup {
 		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, OdmLang.KEY_CATEGORY);
 	private static final KeyMapping KEY_RELEASE_ALL = new KeyMapping(OdmLang.KEY_RELEASE_ALL,
 		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, OdmLang.KEY_CATEGORY);
+	private static final KeyMapping KEY_DEBUG_MENU = new KeyMapping(OdmLang.KEY_DEBUG_MENU,
+		InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F9, OdmLang.KEY_CATEGORY);
 
 	private static final int INPUT_RESEND_TICKS = 20;
 
@@ -81,6 +84,7 @@ public final class OdmClientSetup {
 		NeoForge.EVENT_BUS.addListener(OdmClientVisuals::onLoggingOut);
 		OdmClientBridge.setHudHandler(OdmClientState::update);
 		OdmClientBridge.setVisualHandler(OdmClientVisuals::update);
+		OdmClientBridge.setConfigHandler(OdmClientConfigState::update);
 	}
 
 	private static void onClientSetup(FMLClientSetupEvent event) {
@@ -102,6 +106,7 @@ public final class OdmClientSetup {
 		event.register(KEY_BLADES);
 		event.register(KEY_PAYOUT);
 		event.register(KEY_RELEASE_ALL);
+		event.register(KEY_DEBUG_MENU);
 	}
 
 	private static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
@@ -158,6 +163,7 @@ public final class OdmClientSetup {
 				OdmClientState.reset();
 				OdmClientVisuals.clear();
 				OdmClientEffects.reset();
+				OdmClientConfigState.reset();
 				wasInWorld = false;
 			}
 			prevAttackDown = false;
@@ -168,6 +174,15 @@ public final class OdmClientSetup {
 		}
 		wasInWorld = true;
 		OdmClientVisuals.tickLevel(minecraft.level);
+
+		while (KEY_DEBUG_MENU.consumeClick()) {
+			if (minecraft.screen == null) {
+				PacketDistributor.sendToServer(OdmConfigRequestPayload.INSTANCE);
+				minecraft.setScreen(new OdmDebugScreen());
+			} else if (minecraft.screen instanceof OdmDebugScreen debugScreen) {
+				debugScreen.onClose();
+			}
+		}
 
 		boolean inGame = minecraft.screen == null;
 		boolean mouseActive = inGame && minecraft.mouseHandler.isMouseGrabbed();

@@ -42,6 +42,7 @@ public final class OdmPlayerEvents {
 		if (event.getEntity() instanceof ServerPlayer player) {
 			OdmMovementController.reset(player);
 			OdmStatusEvents.sync(player, true);
+			OdmConfigSync.sendSnapshot(player);
 		}
 	}
 

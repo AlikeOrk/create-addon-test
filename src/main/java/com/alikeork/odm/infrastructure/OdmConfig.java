@@ -1,5 +1,7 @@
 package com.alikeork.odm.infrastructure;
 
+import java.util.List;
+
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -42,6 +44,95 @@ public final class OdmConfig {
 
 	public static final ModConfigSpec.BooleanValue PVP_ENABLED;
 	public static final ModConfigSpec.BooleanValue CREATIVE_CONSUMES_RESOURCES;
+
+	/** Every configurable value exposed by the in-game debug menu, in network snapshot order. */
+	public static final List<Option> OPTIONS;
+
+	public enum Kind {
+		DOUBLE,
+		INT,
+		BOOLEAN
+	}
+
+	/**
+	 * Type-erased view of one config value for the debug menu and its network sync. Numbers are
+	 * clamped to the spec range and normalized (integers rounded, booleans 0/1).
+	 */
+	public static final class Option {
+		private final String path;
+		private final Kind kind;
+		private final double min;
+		private final double max;
+		private final double defaultValue;
+		private final double step;
+		private final ModConfigSpec.ConfigValue<?> value;
+
+		private Option(String path, Kind kind, double min, double max, double defaultValue, double step,
+			ModConfigSpec.ConfigValue<?> value) {
+			this.path = path;
+			this.kind = kind;
+			this.min = min;
+			this.max = max;
+			this.defaultValue = defaultValue;
+			this.step = step;
+			this.value = value;
+		}
+
+		public String path() {
+			return path;
+		}
+
+		public Kind kind() {
+			return kind;
+		}
+
+		public double min() {
+			return min;
+		}
+
+		public double max() {
+			return max;
+		}
+
+		public double defaultValue() {
+			return defaultValue;
+		}
+
+		public double step() {
+			return step;
+		}
+
+		public double getNumber() {
+			if (value instanceof ModConfigSpec.BooleanValue booleanValue)
+				return booleanValue.get() ? 1.0 : 0.0;
+			if (value instanceof ModConfigSpec.IntValue intValue)
+				return intValue.get();
+			return ((ModConfigSpec.DoubleValue) value).get();
+		}
+
+		public double normalizeNumber(double raw) {
+			double normalized = Double.isFinite(raw) ? raw : defaultValue;
+			normalized = Math.max(min, Math.min(max, normalized));
+			if (kind == Kind.INT)
+				normalized = Math.round(normalized);
+			else if (kind == Kind.BOOLEAN)
+				normalized = normalized >= 0.5 ? 1.0 : 0.0;
+			else
+				normalized = Math.round(normalized * 1_000_000.0) / 1_000_000.0;
+			return Math.max(min, Math.min(max, normalized));
+		}
+
+		public double setNumber(double raw) {
+			double normalized = normalizeNumber(raw);
+			if (value instanceof ModConfigSpec.BooleanValue booleanValue)
+				booleanValue.set(normalized >= 0.5);
+			else if (value instanceof ModConfigSpec.IntValue intValue)
+				intValue.set((int) Math.round(normalized));
+			else if (value instanceof ModConfigSpec.DoubleValue doubleValue)
+				doubleValue.set(normalized);
+			return normalized;
+		}
+	}
 
 	static {
 		ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -142,6 +233,49 @@ public final class OdmConfig {
 			.define("creativeConsumesResources", false);
 
 		SPEC = builder.build();
+		OPTIONS = List.of(
+			option(HOOK_RANGE, 1.0),
+			option(HOOK_BREAK_DISTANCE, 1.0),
+			option(HOOK_SHOT_COST, 1.0),
+			option(FORWARD_ACCELERATION, 0.01),
+			option(SIDE_ACCELERATION, 0.01),
+			option(REEL_RETRACT_SPEED, 0.05),
+			option(ROPE_STIFFNESS, 0.01),
+			option(ROPE_MAX_PULL, 0.01),
+			option(MAX_SPEED, 0.1),
+			option(MIN_ROPE_LENGTH, 0.1),
+			option(PAYOUT_SPEED, 0.01),
+			option(GAS_CAPACITY, 50.0),
+			option(PUMP_PER_USE, 10.0),
+			option(FORWARD_GAS_PER_TICK, 1.0),
+			option(SIDE_GAS_PER_TICK, 1.0),
+			option(REEL_GAS_PER_TICK, 1.0),
+			option(BLADE_DAMAGE, 0.5),
+			option(BLADE_REACH, 0.1),
+			option(BLADE_MIN_ATTACK_SPEED, 0.05),
+			option(BLADE_BLOCK_BREAK_SPEED, 0.05),
+			option(BLADE_BREAK_MAX_HARDNESS, 0.5),
+			option(BLADE_HIT_MARGIN, 0.05),
+			option(BLADE_SEARCH_MARGIN, 0.1),
+			option(BLADE_COOLDOWN_TICKS, 1.0),
+			option(PVP_ENABLED, 1.0),
+			option(FALL_GRACE_TICKS, 5.0),
+			option(CREATIVE_CONSUMES_RESOURCES, 1.0));
+	}
+
+	private static Option option(ModConfigSpec.ConfigValue<?> value, double step) {
+		String path = String.join(".", value.getPath());
+		if (value instanceof ModConfigSpec.BooleanValue booleanValue)
+			return new Option(path, Kind.BOOLEAN, 0.0, 1.0, booleanValue.getDefault() ? 1.0 : 0.0, 1.0, value);
+		ModConfigSpec.Range<?> range = value.getSpec().getRange();
+		if (range == null)
+			throw new IllegalStateException("Config value without a range: " + path);
+		double min = ((Number) range.getMin()).doubleValue();
+		double max = ((Number) range.getMax()).doubleValue();
+		if (value instanceof ModConfigSpec.IntValue intValue)
+			return new Option(path, Kind.INT, min, max, intValue.getDefault(), Math.max(1.0, step), value);
+		ModConfigSpec.DoubleValue doubleValue = (ModConfigSpec.DoubleValue) value;
+		return new Option(path, Kind.DOUBLE, min, max, doubleValue.getDefault(), step, value);
 	}
 
 	private OdmConfig() {
