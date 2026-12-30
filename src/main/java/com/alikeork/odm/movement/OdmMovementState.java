@@ -27,7 +27,6 @@ public final class OdmMovementState {
 	private final int[] lastVisual = {-1, 0, 0, 0, 0, 0, 0, 0, 0};
 	private boolean bladeSoundPlayed;
 	private boolean reelActive;
-	private int reelLingerTicks;
 	private int boostSoundCooldown;
 	private boolean hasTrackedPosition;
 	private double lastX;
@@ -124,7 +123,6 @@ public final class OdmMovementState {
 		bladeCooldowns.clear();
 		bladeSoundPlayed = false;
 		reelActive = false;
-		reelLingerTicks = 0;
 		boostSoundCooldown = 0;
 	}
 
@@ -198,14 +196,6 @@ public final class OdmMovementState {
 
 	public void setReelActive(boolean reelActive) {
 		this.reelActive = reelActive;
-	}
-
-	public int getReelLingerTicks() {
-		return reelLingerTicks;
-	}
-
-	public void setReelLingerTicks(int reelLingerTicks) {
-		this.reelLingerTicks = Math.max(0, reelLingerTicks);
 	}
 
 	public int getBoostSoundCooldown() {

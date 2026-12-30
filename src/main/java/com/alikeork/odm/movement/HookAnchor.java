@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * A single hook attached to a block face. The rope length starts at the firing distance and changes
- * only while the winch is active (reeling and a short linger after release) or during payout.
+ * only while the reel key is held (winch shortening) or the payout key is held.
  */
 public record HookAnchor(ResourceKey<Level> dimension, BlockPos blockPos, Vec3 hitPoint, double ropeLength,
 	Direction face) {

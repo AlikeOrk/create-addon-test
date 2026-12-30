@@ -165,7 +165,6 @@ public final class OdmMovementController {
 		if (!hooked) {
 			state.setBoostSoundCooldown(0);
 			state.setReelActive(false);
-			state.setReelLingerTicks(0);
 			return;
 		}
 
@@ -219,10 +218,6 @@ public final class OdmMovementController {
 				OdmSounds.playInFront(player.level(), player, OdmSounds.REEL.get(), 0.55F, 1.0F);
 		}
 		state.setReelActive(reelPowered);
-		int reelLinger = state.getReelLingerTicks();
-		// The winch keeps working while the key is held and for 5 more ticks after release.
-		boolean winch = reelPowered || reelLinger > 0;
-		state.setReelLingerTicks(MovementRules.updateReelLinger(reelLinger, reelPowered));
 		if (spent > 0 && shouldConsumeResources(player))
 			GasCanisterItem.setGas(canister, GasRules.spend(gas, spent, capacity), capacity);
 		if (boosting) {
@@ -244,7 +239,7 @@ public final class OdmMovementController {
 		double minimum = OdmConfig.MIN_ROPE_LENGTH.get();
 		double payoutSpeed = OdmConfig.PAYOUT_SPEED.get();
 		double maxRope = Math.max(minimum, OdmConfig.HOOK_BREAK_DISTANCE.get());
-		boolean payout = state.isPayoutHeld() && !winch;
+		boolean payout = state.isPayoutHeld() && !reelPowered;
 		HookAnchor first = left != null ? left : right;
 		Vec3 a = first.hitPoint();
 		double ax = a.x - centerX, ay = a.y - centerY, az = a.z - centerZ;
@@ -252,11 +247,9 @@ public final class OdmMovementController {
 			Vec3 b = right.hitPoint();
 			double bx = b.x - centerX, by = b.y - centerY, bz = b.z - centerZ;
 			double la = left.ropeLength(), lb = right.ropeLength();
-			if (winch) {
-				double da = Math.sqrt(ax * ax + ay * ay + az * az);
-				double db = Math.sqrt(bx * bx + by * by + bz * bz);
-				la = MovementRules.reelRope(la, da, speed, minimum);
-				lb = MovementRules.reelRope(lb, db, speed, minimum);
+			if (reelPowered) {
+				la = MovementRules.shortenRope(la, speed, minimum);
+				lb = MovementRules.shortenRope(lb, speed, minimum);
 				state.setHook(HookSide.LEFT, left.withRopeLength(la));
 				state.setHook(HookSide.RIGHT, right.withRopeLength(lb));
 			} else if (payout) {
@@ -269,9 +262,8 @@ public final class OdmMovementController {
 			MovementRules.applyPair(vx, vy, vz, ax, ay, az, la, bx, by, bz, lb, stiffness, maxPull, velocity);
 		} else {
 			double length = first.ropeLength();
-			if (winch) {
-				double distance = Math.sqrt(ax * ax + ay * ay + az * az);
-				length = MovementRules.reelRope(length, distance, speed, minimum);
+			if (reelPowered) {
+				length = MovementRules.shortenRope(length, speed, minimum);
 				state.setHook(left != null ? HookSide.LEFT : HookSide.RIGHT, first.withRopeLength(length));
 			} else if (payout) {
 				length = MovementRules.payoutRope(length, payoutSpeed, maxRope);

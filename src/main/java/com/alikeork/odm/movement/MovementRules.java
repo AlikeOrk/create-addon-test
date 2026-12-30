@@ -12,9 +12,6 @@ public final class MovementRules {
 	public static final int INPUT_BLADES = 16;
 	public static final int INPUT_PAYOUT = 32;
 
-	/** Ticks the winch keeps shortening the rope after the reel key is released (0.25 s). */
-	public static final int REEL_LINGER_TICKS = 5;
-
 	private MovementRules() {
 	}
 
@@ -49,27 +46,12 @@ public final class MovementRules {
 	}
 
 	/**
-	 * One tick of an active winch on a single rope. The winch retracts the rope by
-	 * {@code retractSpeed}, but also takes up all slack: if the player already ended up closer
-	 * than that, the rope shortens by the same distance the player closed. The rope never
-	 * shortens below {@code minRopeLength}.
+	 * One tick of an active winch on a single rope. The rope shortens by {@code retractSpeed}
+	 * blocks regardless of how the player moves, and never below {@code minRopeLength}.
 	 */
-	public static double reelRope(double ropeLength, double distanceToAnchor, double retractSpeed,
-		double minRopeLength) {
+	public static double shortenRope(double ropeLength, double retractSpeed, double minRopeLength) {
 		double minimum = Math.max(0.0, minRopeLength);
-		double retracted = Math.max(minimum, Math.max(0.0, ropeLength) - Math.max(0.0, retractSpeed));
-		double distance = Math.max(0.0, distanceToAnchor);
-		return Math.max(minimum, Math.min(retracted, distance));
-	}
-
-	/**
-	 * Updates the post-release winch timer. Powered reeling refreshes the linger window; otherwise
-	 * it counts down one tick.
-	 */
-	public static int updateReelLinger(int remainingTicks, boolean powered) {
-		if (powered)
-			return REEL_LINGER_TICKS;
-		return Math.max(0, remainingTicks - 1);
+		return Math.max(minimum, Math.max(0.0, ropeLength) - Math.max(0.0, retractSpeed));
 	}
 
 	public static double payoutRope(double ropeLength, double payoutSpeed, double maxRopeLength) {
