@@ -62,6 +62,7 @@
 | Curios: лицензия | LGPL-3.0-or-later | Modrinth / `gradle.properties` ветки `1.21.1` |
 | Curios: исходники для справки | ветка `1.21.1`, коммит `6b122c8a7e2b514fd94197459ade11f19a0bfb09` (9.5.1) | `references/Curios` (read-only) |
 | Curios: слоты | `data/<namespace>/curios/slots/<slot>.json`, `data/<namespace>/curios/entities/<file>.json`, теги предметов `data/curios/tags/item/<slot>.json` | Исходники Curios 1.21.1 (`neoforge/src/test/resources/...`) |
+| Sable (Create Aeronautics), опционально | `modpack/sable-neoforge-1.21.1-2.0.7.jar` + вложенный `sable-companion-common-1.21.1-1.6.0.jar`, только `compileOnly`; в игре — `sable` `[2.0.0,)` | `META-INF/neoforge.mods.toml` и классы Sable 2.0.7: `ActiveSableCompanion.getContaining/projectOutOfSubLevel`, `SubLevelContainer.getContainer/getSubLevel(UUID)`, `SubLevel.logicalPose/isRemoved`, `Pose3dc.transformPosition/transformNormal`; `Level#clip` Sable патчит миксином `BlockGetterMixin` и возвращает локальные координаты под-уровня |
 | CuriosDataProvider | `top.theillusivec4.curios.api.CuriosDataProvider` (артефакт `:api` или полный jar) | Исходники Curios 1.21.1 |
 | Accessories (альтернатива) | `1.1.0-beta.54+1.21.1` NeoForge, требует `owo-lib` (`ccKDOlHs`), лицензия MIT | Modrinth API; не выбран |
 | Create: пресс железного листа | `minecraft:iron_ingot` → `create:iron_sheet` (тип `create:pressing`) | `CreatePressingRecipeGen.java` в `references/Create` |

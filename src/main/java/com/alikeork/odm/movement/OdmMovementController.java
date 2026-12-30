@@ -1,6 +1,9 @@
 package com.alikeork.odm.movement;
 
+import java.util.UUID;
+
 import com.alikeork.odm.accessory.OdmEquipment;
+import com.alikeork.odm.compat.sable.SableHookCompat;
 import com.alikeork.odm.infrastructure.OdmConfig;
 import com.alikeork.odm.item.GasCanisterItem;
 import com.alikeork.odm.item.GasRules;
@@ -8,6 +11,7 @@ import com.alikeork.odm.movement.network.HookActionPayload;
 import com.alikeork.odm.registry.OdmSounds;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,12 +22,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
 
 /**
  * Server-side authority for hook anchors, gas spending, flight forces and fall grace.
  */
 public final class OdmMovementController {
 	private static final ThreadLocal<double[]> VELOCITY_SCRATCH = ThreadLocal.withInitial(() -> new double[3]);
+	private static final boolean SABLE_LOADED = ModList.get().isLoaded("sable");
 
 	private OdmMovementController() {
 	}
@@ -90,12 +96,35 @@ public final class OdmMovementController {
 		if (hit.getType() != HitResult.Type.BLOCK)
 			return;
 
-		BlockPos blockPos = hit.getBlockPos();
-		BlockState blockState = level.getBlockState(blockPos);
-		if (blockState.getCollisionShape(level, blockPos).isEmpty())
-			return;
+		BlockPos blockPos;
+		Vec3 localHitPoint;
+		Vec3 hitPoint;
+		Direction localFace;
+		Direction face;
+		UUID subLevelId = null;
 
-		Vec3 hitPoint = hit.getLocation();
+		if (SABLE_LOADED && SableHookCompat.isSubLevelHit(level, hit)) {
+			// Sable returns sub-level hits in the contraption's local plot space.
+			SableHookCompat.SubLevelHit subLevelHit = SableHookCompat.resolveHit(level, hit);
+			if (subLevelHit == null)
+				return;
+			blockPos = subLevelHit.localBlockPos();
+			localHitPoint = subLevelHit.localHitPoint();
+			hitPoint = subLevelHit.worldHitPoint();
+			localFace = subLevelHit.localFace();
+			face = subLevelHit.worldFace();
+			subLevelId = subLevelHit.subLevelId();
+		} else {
+			blockPos = hit.getBlockPos();
+			BlockState blockState = level.getBlockState(blockPos);
+			if (blockState.getCollisionShape(level, blockPos).isEmpty())
+				return;
+			hitPoint = hit.getLocation();
+			localHitPoint = hitPoint;
+			localFace = hit.getDirection();
+			face = localFace;
+		}
+
 		if (level instanceof ServerLevel serverLevel)
 			serverLevel.sendParticles(ParticleTypes.CRIT, hitPoint.x, hitPoint.y, hitPoint.z, 6, 0.08, 0.08, 0.08,
 				0.05);
@@ -107,7 +136,11 @@ public final class OdmMovementController {
 		double dz = hitPoint.z - centerZ;
 		double ropeLength = MovementRules.initialRopeLength(Math.sqrt(dx * dx + dy * dy + dz * dz),
 			OdmConfig.MIN_ROPE_LENGTH.get());
-		state.setHook(side, new HookAnchor(level.dimension(), blockPos, hitPoint, ropeLength, hit.getDirection()));
+		HookAnchor anchor = subLevelId != null
+			? HookAnchor.subLevel(level.dimension(), subLevelId, blockPos, localHitPoint, hitPoint, ropeLength,
+				localFace, face)
+			: HookAnchor.block(level.dimension(), blockPos, hitPoint, ropeLength, face);
+		state.setHook(side, anchor);
 	}
 
 	private static void releaseAll(ServerPlayer player) {
@@ -324,15 +357,30 @@ public final class OdmMovementController {
 			return;
 		}
 
-		BlockPos pos = anchor.blockPos();
-		if (!level.isLoaded(pos)) {
-			state.setHook(side, null);
-			return;
-		}
+		if (anchor.isSubLevel()) {
+			if (!SABLE_LOADED) {
+				state.setHook(side, null);
+				return;
+			}
+			HookAnchor updated = SableHookCompat.updateAnchor(level, anchor);
+			if (updated == null) {
+				state.setHook(side, null);
+				return;
+			}
+			if (updated != anchor)
+				state.setHook(side, updated);
+			anchor = updated;
+		} else {
+			BlockPos pos = anchor.blockPos();
+			if (!level.isLoaded(pos)) {
+				state.setHook(side, null);
+				return;
+			}
 
-		if (level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
-			state.setHook(side, null);
-			return;
+			if (level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) {
+				state.setHook(side, null);
+				return;
+			}
 		}
 
 		double breakDistance = OdmConfig.HOOK_BREAK_DISTANCE.get();

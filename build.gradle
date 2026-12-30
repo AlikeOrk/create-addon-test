@@ -71,6 +71,26 @@ repositories {
     maven { url = 'https://maven.theillusivec4.top/' } // Curios API
 }
 
+// Optional Create Aeronautics (Sable) API, taken from the modpack folder for compilation only.
+// The integration is guarded at runtime, so ODM still loads without Sable.
+def sableJar = file('modpack/sable-neoforge-1.21.1-2.0.7.jar')
+def sableCompanionJar = layout.buildDirectory.file('sable-companion/sable-companion-common-1.21.1-1.6.0.jar')
+
+tasks.register('extractSableCompanion', Copy) {
+    from(zipTree(sableJar)) {
+        include 'META-INF/jarjar/sable-companion-common-*.jar'
+    }
+    into(layout.buildDirectory.dir('sable-companion'))
+    eachFile {
+        path = name
+    }
+    includeEmptyDirs = false
+}
+
+tasks.named('compileJava') {
+    dependsOn tasks.named('extractSableCompanion')
+}
+
 dependencies {
     // Create 6.0.10 slim jar: libraries embedded in the release jar are declared explicitly
     implementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") {
@@ -82,6 +102,8 @@ dependencies {
 
     // Required for the accessory slots
     implementation("top.theillusivec4.curios:curios-neoforge:${curios_version}")
+
+    compileOnly files(sableJar, sableCompanionJar)
 
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
