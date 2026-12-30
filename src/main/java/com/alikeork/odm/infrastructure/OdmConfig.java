@@ -49,49 +49,49 @@ public final class OdmConfig {
 		builder.push("hooks");
 		HOOK_RANGE = builder
 			.comment("Maximum distance in blocks for the hook raycast from the player's eyes.")
-			.defineInRange("hookRange", 28.0, 2.0, 128.0);
+			.defineInRange("hookRange", 100.0, 2.0, 128.0);
 		HOOK_BREAK_DISTANCE = builder
 			.comment("A hook detaches when the player gets farther than this distance from its anchor.")
-			.defineInRange("hookBreakDistance", 40.0, 2.0, 256.0);
+			.defineInRange("hookBreakDistance", 150.0, 2.0, 256.0);
 		HOOK_SHOT_COST = builder
 			.comment("Gas spent per hook shot attempt, even if the raycast misses.")
-			.defineInRange("hookShotCost", 15, 0, 1000);
+			.defineInRange("hookShotCost", 10, 0, 1000);
 		builder.pop();
 
 		builder.push("movement");
 		FORWARD_ACCELERATION = builder
 			.comment("Forward boost acceleration per tick while a hook is attached (blocks/tick^2).")
-			.defineInRange("forwardAcceleration", 0.16, 0.0, 2.0);
+			.defineInRange("forwardAcceleration", 0.15, 0.0, 2.0);
 		SIDE_ACCELERATION = builder
 			.comment("Sideways boost acceleration per tick while a hook is attached (blocks/tick^2).")
-			.defineInRange("sideAcceleration", 0.12, 0.0, 2.0);
+			.defineInRange("sideAcceleration", 0.11, 0.0, 2.0);
 		REEL_RETRACT_SPEED = builder
-			.comment("How many blocks of rope the winch retracts per tick while reeling and for 5 ticks (0.25 s) after release.")
-			.defineInRange("reelRetractSpeed", 0.3, 0.01, 4.0);
+			.comment("How many blocks of rope the winch retracts per tick while the reel key is held.")
+			.defineInRange("reelRetractSpeed", 1.3, 0.01, 4.0);
 		ROPE_STIFFNESS = builder
 			.comment("Correction acceleration per block the rope is stretched beyond its length.")
-			.defineInRange("ropeStiffness", 0.15, 0.0, 2.0);
+			.defineInRange("ropeStiffness", 0.12, 0.0, 2.0);
 		ROPE_MAX_PULL = builder
 			.comment("Maximum rope constraint acceleration per tick (blocks/tick^2).")
-			.defineInRange("ropeMaxPull", 0.35, 0.0, 2.0);
+			.defineInRange("ropeMaxPull", 0.5, 0.0, 2.0);
 		MAX_SPEED = builder
 			.comment("Maximum player speed in blocks per tick while using ODM gear.")
-			.defineInRange("maxSpeed", 2.5, 0.1, 10.0);
+			.defineInRange("maxSpeed", 5.7, 0.1, 10.0);
 		MIN_ROPE_LENGTH = builder
 			.comment("Shortest allowed rope length in blocks for both firing and reeling.")
-			.defineInRange("minRopeLength", 1.5, 0.5, 10.0);
+			.defineInRange("minRopeLength", 1.0, 0.5, 10.0);
 		PAYOUT_SPEED = builder
 			.comment("Blocks of rope let out per tick while the payout key is held. Payout costs no gas.")
-			.defineInRange("payoutSpeed", 0.06, 0.01, 1.0);
+			.defineInRange("payoutSpeed", 0.08, 0.01, 1.0);
 		builder.pop();
 
 		builder.push("gas");
 		GAS_CAPACITY = builder
 			.comment("Maximum amount of gas a canister can hold.")
-			.defineInRange("capacity", 1000, 100, 10000);
+			.defineInRange("capacity", 4000, 100, 10000);
 		PUMP_PER_USE = builder
 			.comment("Gas added per completed hand pump use (clamped to capacity).")
-			.defineInRange("pumpPerUse", 250, 1, 10000);
+			.defineInRange("pumpPerUse", 800, 1, 10000);
 		FORWARD_GAS_PER_TICK = builder
 			.comment("Gas spent per tick while boosting forward.")
 			.defineInRange("forwardGasPerTick", 2, 0, 1000);
@@ -116,10 +116,10 @@ public final class OdmConfig {
 			.defineInRange("bladeReach", 3.0, 0.5, 8.0);
 		BLADE_MIN_ATTACK_SPEED = builder
 			.comment("Minimum airborne player speed in blocks/tick required for blades to deal damage.")
-			.defineInRange("minAttackSpeed", 0.6, 0.0, 5.0);
+			.defineInRange("minAttackSpeed", 0.4, 0.0, 5.0);
 		BLADE_BLOCK_BREAK_SPEED = builder
 			.comment("Minimum airborne player speed in blocks/tick required for blades to break blocks.")
-			.defineInRange("blockBreakSpeed", 1.5, 0.0, 5.0);
+			.defineInRange("blockBreakSpeed", 1.15, 0.0, 5.0);
 		BLADE_BREAK_MAX_HARDNESS = builder
 			.comment("Maximum block hardness blades may break at high speed (obsidian has hardness 50).")
 			.defineInRange("breakMaxHardness", 10.0, 0.0, 100.0);

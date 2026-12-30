@@ -27,15 +27,16 @@ class GasRulesTest {
 
 	@Test
 	void addAndPumpCapAtCapacity() {
-		assertEquals(1000, GasRules.add(900, 250, CAPACITY));
-		assertEquals(1000, GasRules.add(CAPACITY, 1, CAPACITY));
-		assertEquals(CAPACITY, GasRules.pump(900, CAPACITY, GasRules.DEFAULT_PUMP_PER_USE));
+		assertEquals(CAPACITY, GasRules.add(CAPACITY - 100, 250, CAPACITY));
+		assertEquals(CAPACITY, GasRules.add(CAPACITY, 1, CAPACITY));
+		assertEquals(CAPACITY, GasRules.pump(CAPACITY - 100, CAPACITY, GasRules.DEFAULT_PUMP_PER_USE));
 	}
 
 	@Test
-	void pumpFillsByQuarterOfCapacity() {
+	void pumpFillsByDefaultPumpAmount() {
+		int pumps = (CAPACITY + GasRules.DEFAULT_PUMP_PER_USE - 1) / GasRules.DEFAULT_PUMP_PER_USE;
 		int gas = 0;
-		for (int i = 0; i < 4; i++) {
+		for (int i = 0; i < pumps; i++) {
 			assertTrue(GasRules.canPump(gas, CAPACITY));
 			gas = GasRules.pump(gas, CAPACITY, GasRules.DEFAULT_PUMP_PER_USE);
 		}
@@ -46,12 +47,12 @@ class GasRulesTest {
 
 	@Test
 	void pumpStopsAtCapacityFromPartialAmount() {
-		int gas = GasRules.pump(GasRules.pump(400, CAPACITY, GasRules.DEFAULT_PUMP_PER_USE), CAPACITY, GasRules.DEFAULT_PUMP_PER_USE);
-		assertEquals(900, gas);
-		assertEquals(1000, GasRules.pump(gas, CAPACITY, GasRules.DEFAULT_PUMP_PER_USE));
-		assertTrue(GasRules.isFull(1000, CAPACITY));
-		assertTrue(GasRules.canPump(999, CAPACITY));
-		assertFalse(GasRules.canPump(1000, CAPACITY));
+		int gas = GasRules.pump(400, 1000, 350);
+		assertEquals(750, gas);
+		assertEquals(1000, GasRules.pump(gas, 1000, 350));
+		assertTrue(GasRules.isFull(1000, 1000));
+		assertTrue(GasRules.canPump(999, 1000));
+		assertFalse(GasRules.canPump(1000, 1000));
 	}
 
 	@Test

@@ -6,9 +6,9 @@ package com.alikeork.odm.item;
  * defaults and the hard upper bound used by the item data component codec.
  */
 public final class GasRules {
-	public static final int DEFAULT_CAPACITY = 1000;
+	public static final int DEFAULT_CAPACITY = 4000;
 	public static final int MAX_CAPACITY = 10000;
-	public static final int DEFAULT_PUMP_PER_USE = 250;
+	public static final int DEFAULT_PUMP_PER_USE = 800;
 	public static final int PUMP_DURATION_TICKS = 20;
 	public static final int PUMP_DURABILITY = 8;
 
